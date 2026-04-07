@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Church Finder — Orange County</title>
+    <style>
+      /* ── Reset / base ── */
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body, #map { height: 100%; margin: 0; padding: 0; }
+      #map { width: 100%; height: 100vh; }
+
+      /* ── Palette ── */
+      :root {
+        --gold:  #e1a604;
+        --blue:  #3f88c5;
+        --light: #fef1cd;
+        --dark:  #04131a;
+        --mid:   #6b8a94;
+        --card:  rgba(254,241,205,0.97);
+        --border: rgba(4,19,26,0.08);
+      }
+
+      /* ── Sidebar ── */
+      #sidebar {
+        position: absolute; right: 12px; top: 12px; z-index: 5;
+        width: 320px; max-height: calc(100vh - 24px); overflow-y: auto;
+        background: var(--card); padding: 14px 14px 20px;
+        border-radius: 10px; font-family: Arial, sans-serif;
+        box-shadow: 0 6px 24px rgba(4,19,26,0.18);
+        border: 1px solid var(--border);
+        scrollbar-width: thin;
+      }
+      #sidebar::-webkit-scrollbar { width: 5px; }
+      #sidebar::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
+
+      /* ── Sidebar header ── */
+      #sidebar-title {
+        font-size: 17px; font-weight: bold; color: var(--dark);
+        margin: 0 0 2px; letter-spacing: 0.3px;
+      }
+      #result-count { font-size: 11px; color: var(--mid); margin-bottom: 12px; }
+
+      /* ── Filter sections ── */
+      .filter-section { margin-bottom: 12px; }
+      .filter-section summary {
+        font-size: 12px; font-weight: bold; color: var(--dark);
+        text-transform: uppercase; letter-spacing: 0.5px;
+        cursor: pointer; user-select: none; padding: 4px 0;
+        list-style: none;
+      }
+      .filter-section summary::-webkit-details-marker { display: none; }
+      .filter-section summary::before { content: '▸ '; color: var(--gold); }
+      details[open] summary::before { content: '▾ '; }
+
+      .filter-body { padding: 6px 0 0 2px; }
+      .filter-body label {
+        display: flex; align-items: center; gap: 7px;
+        font-size: 12px; color: var(--dark); padding: 2px 0; cursor: pointer;
+      }
+      .filter-body input[type=checkbox] { accent-color: var(--gold); width: 13px; height: 13px; flex-shrink: 0; }
+      .filter-body select,
+      .filter-body input[type=number] {
+        width: 100%; padding: 5px 7px; font-size: 12px;
+        border: 1px solid var(--border); border-radius: 4px;
+        background: #fff; color: var(--dark); margin-top: 4px;
+      }
+
+      /* ── Buttons ── */
+      .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+      button {
+        flex: 1; padding: 7px 10px; font-size: 12px; font-weight: bold;
+        border: none; border-radius: 6px; cursor: pointer;
+      }
+      #applyFilters  { background: var(--gold); color: var(--dark); }
+      #resetFilters  { background: var(--dark); color: var(--light); }
+      button:hover   { opacity: 0.85; }
+
+      /* ── Church list ── */
+      #list { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 6px; }
+      .place-item {
+        padding: 8px 4px; border-bottom: 1px solid var(--border);
+        cursor: pointer; color: var(--dark);
+      }
+      .place-item:hover { background: rgba(63,136,197,0.07); border-radius: 4px; }
+      .place-item--curated { border-left: 3px solid var(--gold); padding-left: 8px; }
+      .place-item strong { font-size: 13px; }
+
+      /* ── Info window tags ── */
+      .tag { display:inline-block; font-size:10px; font-weight:bold; padding:1px 6px; border-radius:10px; margin-right:3px; }
+      .tag--green { background:#d4edda; color:#155724; }
+      .tag--blue  { background:#d1ecf1; color:#0c5460; }
+      .tag--gold  { background:#fff3cd; color:#856404; }
+
+      /* ── Legend ── */
+      #legend {
+        position: absolute; left: 12px; bottom: 32px; z-index: 5;
+        background: var(--card); padding: 8px 12px; border-radius: 6px;
+        font-family: Arial, sans-serif; font-size: 11px; color: var(--dark);
+        box-shadow: 0 2px 8px rgba(4,19,26,0.12); border: 1px solid var(--border);
+        display: flex; align-items: center; gap: 14px;
+      }
+      .legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <!-- Sidebar -->
+    <div id="sidebar">
+      <p id="sidebar-title">Church Finder — Orange County</p>
+      <div id="result-count">Loading…</div>
+
+      <form id="filter-form">
+
+        <!-- Denomination -->
+        <details class="filter-section" open>
+          <summary>Denomination</summary>
+          <div class="filter-body">
+            <label><input type="checkbox" name="denom" value="Catholic"> Catholic</label>
+            <label><input type="checkbox" name="denom" value="Baptist"> Baptist</label>
+            <label><input type="checkbox" name="denom" value="Methodist"> Methodist</label>
+            <label><input type="checkbox" name="denom" value="Lutheran"> Lutheran</label>
+            <label><input type="checkbox" name="denom" value="Presbyterian"> Presbyterian</label>
+            <label><input type="checkbox" name="denom" value="Episcopal"> Episcopal / Anglican</label>
+            <label><input type="checkbox" name="denom" value="Non-Denominational"> Non-Denominational</label>
+            <label><input type="checkbox" name="denom" value="Pentecostal"> Pentecostal / Assemblies of God</label>
+            <label><input type="checkbox" name="denom" value="Orthodox"> Orthodox</label>
+            <label><input type="checkbox" name="denom" value="Quaker"> Quaker / Friends</label>
+            <label><input type="checkbox" name="denom" value="Nazarene"> Church of the Nazarene</label>
+          </div>
+        </details>
+
+        <!-- Worship Style -->
+        <details class="filter-section">
+          <summary>Worship Style</summary>
+          <div class="filter-body">
+            <label><input type="checkbox" name="worship" value="Contemporary"> Contemporary</label>
+            <label><input type="checkbox" name="worship" value="Traditional"> Traditional</label>
+            <label><input type="checkbox" name="worship" value="Blended"> Blended</label>
+            <label><input type="checkbox" name="worship" value="Charismatic"> Charismatic / Spirit-led</label>
+          </div>
+        </details>
+
+        <!-- Congregation Size -->
+        <details class="filter-section">
+          <summary>Congregation Size</summary>
+          <div class="filter-body">
+            <label><input type="checkbox" name="size" value="small"> Small (under 200)</label>
+            <label><input type="checkbox" name="size" value="medium"> Medium (200–1,000)</label>
+            <label><input type="checkbox" name="size" value="large"> Large (1,000–5,000)</label>
+            <label><input type="checkbox" name="size" value="mega"> Mega (5,000+)</label>
+          </div>
+        </details>
+
+        <!-- Theological Leaning -->
+        <details class="filter-section">
+          <summary>Theological Leaning</summary>
+          <div class="filter-body">
+            <select name="leaning">
+              <option value="any">Any</option>
+              <option value="conservative">Conservative / Evangelical</option>
+              <option value="moderate">Moderate</option>
+              <option value="progressive">Progressive / Liberal</option>
+            </select>
+          </div>
+        </details>
+
+        <!-- Special -->
+        <details class="filter-section">
+          <summary>Special Features</summary>
+          <div class="filter-body">
+            <label><input type="checkbox" name="lgbtq"> LGBTQ+ Affirming</label>
+            <label><input type="checkbox" name="spanish"> Spanish / Bilingual Service</label>
+            <label><input type="checkbox" name="college"> College / Young Adults Ministry</label>
+            <label><input type="checkbox" name="kids"> Children's Ministry</label>
+            <label><input type="checkbox" name="multi"> Multiethnic Congregation</label>
+          </div>
+        </details>
+
+        <!-- Practical -->
+        <details class="filter-section">
+          <summary>Practical</summary>
+          <div class="filter-body">
+            <label style="display:block;font-size:12px;color:var(--dark);margin-bottom:2px">Min Google Rating</label>
+            <input type="number" name="minRating" step="0.1" min="0" max="5" placeholder="e.g. 4.5" />
+            <label style="display:block;font-size:12px;color:var(--dark);margin:8px 0 2px">Max distance (km)</label>
+            <input type="number" name="maxDistance" step="1" min="1" value="40" />
+            <label style="margin-top:8px"><input type="checkbox" name="openNow"> Open right now</label>
+          </div>
+        </details>
+
+        <div class="btn-row">
+          <button type="button" id="applyFilters">Apply Filters</button>
+          <button type="button" id="resetFilters">Reset</button>
+        </div>
+      </form>
+
+      <!-- Church list -->
+      <div id="list"></div>
+    </div>
+
+    <!-- Legend -->
+    <div id="legend">
+      <span><img src="Assets/marker-icon.png" style="width:18px;height:18px;vertical-align:middle;margin-right:4px">Researched</span>
+      <span><img src="Assets/marker-icon.png" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;opacity:0.5">Google Places</span>
+    </div>
+
+    <script src="src/churches.js"></script>
+    <script src="src/descriptors.js"></script>
+    <script src="src/map.js"></script>
+    <!-- NOTE: API key present for local dev only. Do NOT commit to public repos. -->
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBb-LvPPrlsj3sPrCznHi1lf8PhbIExCeA&callback=initMap&libraries=places"></script>
+  </body>
+</html>

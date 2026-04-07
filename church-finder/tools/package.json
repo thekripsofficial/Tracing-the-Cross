@@ -1,0 +1,13 @@
+{
+  "name": "church-profile-generator",
+  "version": "1.0.0",
+  "description": "CLI tool to research a church website and generate a churches.js profile",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate-profile.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "cheerio": "^1.0.0"
+  }
+}
