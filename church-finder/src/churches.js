@@ -810,6 +810,7 @@ const CURATED_CHURCHES = [
     denominationShort: "Assemblies of God",
     affiliation: ["Pentecostal", "Assemblies of God (AG)"],
     lgbtqAffirming: false,
+    
     politicalLeaning: "conservative",
     tagline: "Evangelizing the lost. Training believers. Commissioning ministers.",
     mission: "To evangelize the lost, train new believers, and commission them to do the work of ministry.",
@@ -1399,6 +1400,254 @@ const CURATED_CHURCHES = [
     social: {
       facebook: "UNVERIFIED",
       instagram: "UNVERIFIED",
+    },
+  },
+
+  {
+    id: "crossline-church",
+    name: "Crossline Church",
+    address: "23331 Moulton Pkwy, Laguna Hills, CA 92653",
+    neighborhood: "Laguna Hills",
+    phone: "UNVERIFIED",
+    website: "https://www.crosslinechurch.com",
+    lat: 33.5969,
+    lng: -117.7198,
+
+    denomination: "Non-denominational Evangelical",
+    denominationShort: "Non-denominational",
+    affiliation: [],
+    politicalLeaning: "conservative",
+
+    tagline: "Love God. Love People. Have a Blast.",
+    mission: "To connect people to Jesus Christ and to one another through life-changing messages, authentic community, and worship.",
+    description: "Crossline Church is a non-denominational evangelical congregation in Laguna Hills, California, founded in 2005 by Senior Pastor JP Jones after a season of focused prayer and fasting. Beginning as a mobile church with just 16 people in a prayer meeting, it grew to over 2,000 weekly attendees and now occupies a 25-acre campus. The church emphasizes prayer as a core value, blends seeker-friendly accessibility with committed discipleship, and maintains a casual, family-oriented atmosphere with contemporary worship across indoor, outdoor, and online services.",
+
+    worship: {
+      style: "Contemporary",
+      serviceTime: "Sundays at 9:00 AM and 11:00 AM",
+      extraServices: [],
+      communion: "UNVERIFIED",
+      livestream: true,
+    },
+
+    leadership: {
+      seniorPastor: {
+        name: "JP Jones",
+        title: "Founding Senior Pastor",
+        background: "Founded Crossline Church in 2005 after a season of prayer and fasting at Forest Home Christian conference center. Led the church from a mobile congregation of 16 to over 2,000 on a permanent 25-acre campus.",
+      },
+    },
+
+    history: {
+      founded: "2005",
+      milestones: [
+        "2004 — JP Jones begins focused prayer season at Forest Home conference center",
+        "2004 — Weekly prayer meetings begin with founding core group of 16 people",
+        "2005 — Crossline Church launches first public worship services in February as a mobile church",
+        "2009 — Congregation grows to over 1,000 in attendance",
+        "Undated — Church moves to permanent 25-acre home in Laguna Hills",
+        "Undated — Congregation grows to over 2,000 weekly attendees",
+      ],
+    },
+
+    size: "large",
+
+    ministries: [
+      "Crossline Kids — Biblically grounded childcare and programming for birth through 5th grade",
+      "Student Ministries — Engaging programming for 6th–12th graders",
+      "Men's Ministry — Events for spiritual and personal growth",
+      "Women's Ministry — Includes gatherings like Encounter Women's Gathering",
+      "Small Groups — Community groups throughout the week",
+      "Support Groups — Including Sanctified Relationships program",
+      "Missions — Church-wide missions involvement",
+      "Care Ministry — Pastoral care and congregational support",
+    ],
+
+    social: {
+      facebook: "https://facebook.com/crosslinechurch",
+      instagram: "https://instagram.com/crossline_church",
+    },
+  },
+
+  {
+    id: "epic-church-fullerton",
+    name: "Epic Church",
+    address: "215 N. Lemon St., Fullerton, CA 92832",
+    neighborhood: "Downtown Fullerton",
+    phone: "UNVERIFIED",
+    website: "https://www.epicchurch.net",
+    lat: 33.8720,
+    lng: -117.9253,
+
+    denomination: "American Baptist Churches USA",
+    denominationShort: "ABC-USA",
+    affiliation: ["American Baptist Churches of Los Angeles, Southwest, and Hawaii (ABCOFLASH)"],
+    politicalLeaning: "progressive",
+
+    tagline: "Where Stories Matter",
+    mission: "A multicultural church born from an Asian American heritage seeking to be a reconciled alternative to the society in which we live: a visible and tangible sign of the kingdom of God.",
+    description: "Epic Church is a progressive American Baptist congregation planted in 1998 in Orange County by Pastor Kevin Doi with a team of 22 people, rooting itself in Downtown Fullerton in 2001. Born from Asian American heritage, the church explicitly leans into its Anabaptist roots and affirms the full inclusion of women, people of color, and LGBTQ individuals. The community shares worship space with First Lutheran Church and The Table, gathering Sunday evenings for interactive, communion-centered services that blend song, art, prayer ministry, and communal storytelling. It is a small, intentionally relational congregation oriented around values of community, justice, and healing.",
+
+    worship: {
+      style: "Blended",
+      serviceTime: "Sundays at 5:00 PM",
+      extraServices: [],
+      communion: "Weekly — communion is a central part of each Sunday service",
+      livestream: true,
+    },
+
+    leadership: {
+      seniorPastor: {
+        name: "Erin Hamilton",
+        title: "Pastor",
+        background: "UNVERIFIED",
+      },
+    },
+
+    history: {
+      founded: "1998",
+      milestones: [
+        "1998 — Planted in Orange County by Pastor Kevin Doi with a team of 22 people",
+        "2001 — Relocated to Downtown Fullerton and put down permanent roots",
+        "2017 — Reverend Kevin Doi departed; church moved to current home at First Lutheran Church, sharing space with The Table",
+      ],
+    },
+
+    size: "small",
+
+    ministries: [
+      "House Churches — Small group gatherings for deeper community and discipleship",
+      "Justice Ministries — Community-oriented efforts aligned with reconciliation and social justice values",
+      "Healing Ministry — Prayer ministry and holistic spiritual care",
+      "Kids Ministry — Children welcomed in main worship; nursery and play space available",
+      "Sermons/Podcasts — Sermons available on SoundCloud and iTunes",
+    ],
+
+    social: {
+      facebook: "UNVERIFIED",
+      instagram: "https://www.instagram.com/epicchurch_fullerton",
+    },
+  },
+
+  {
+    id: "all-saints-anglican-church-fountain-valley",
+    name: "All Saints Anglican Church Fountain Valley",
+    address: "UNVERIFIED",
+    neighborhood: "Fountain Valley",
+    phone: "UNVERIFIED",
+    website: "https://www.allsaintsanglican.com",
+    lat: 33.7092,
+    lng: -117.9536,
+
+    denomination: "Anglican Catholic Church",
+    denominationShort: "ACC",
+    affiliation: ["Anglican Catholic Church"],
+    politicalLeaning: "conservative",
+
+    tagline: "A Parish of the Anglican Catholic Church",
+    mission: "Our mission as the Body of Christ is to share the good news of God's saving grace in Jesus Christ.",
+    description: "All Saints Anglican Church is a traditional Anglo-Catholic parish in Fountain Valley, California, belonging to the Anglican Catholic Church — a continuing Anglican body committed to historic Catholic faith, apostolic succession, and pre-Vatican II liturgical practice. The parish worships using the 1928 Book of Common Prayer, the Anglican Missal, and the King James Version of the Bible, with a strong emphasis on the Real Presence in the Eucharist and sacramental life. Led by Father Enn Auksmann, an Estonian-born priest who also serves the Southern California Estonian community, the parish is a small, liturgically rich congregation rooted in patristic theology and the traditions of classical Anglicanism.",
+
+    worship: {
+      style: "Traditional",
+      serviceTime: "Sunday Holy Mass at 10:00 AM",
+      extraServices: [
+        "Thursday Holy Mass at 10:00 AM",
+        "Tuesday Morning Prayer at 10:00 AM",
+        "Tuesday Bible Study at 10:30 AM",
+        "Stations of the Cross every Thursday during Lent following Holy Mass",
+      ],
+      communion: "Weekly — Holy Mass celebrated every Sunday and Thursday with strong emphasis on the Real Presence",
+      livestream: false,
+    },
+
+    leadership: {
+      seniorPastor: {
+        name: "Father Enn Auksmann",
+        title: "Rector",
+        background: "Born and raised in Estonia under Soviet Communist occupation, Fr. Auksmann is a priest of the Anglican Catholic Church who moved to the United States with his family in 2016. He also serves as priest to the Estonian community in Southern California. He speaks English, German, Estonian, and Russian, and has been married to Mirje since 1989 with three children.",
+      },
+    },
+
+    history: {
+      founded: "UNVERIFIED",
+      milestones: [],
+    },
+
+    size: "small",
+
+    ministries: [
+      "Tuesday Bible Study — Weekly study of Scripture held every Tuesday at 10:30 AM",
+      "Tuesday Morning Prayer — Communal prayer service every Tuesday at 10:00 AM",
+      "Stations of the Cross — Lenten devotional practice held every Thursday during Lent",
+      "Estonian Community Ministry — Fr. Auksmann serves as priest to the Estonian community in Southern California",
+    ],
+
+    social: {
+      facebook: "https://www.facebook.com/All-Saints-Anglican-Church-of-Fountain-Valley-160685110658395",
+      instagram: "UNVERIFIED",
+    },
+  },
+
+  {
+    id: "friends-church-fullerton",
+    name: "Friends Church Fullerton",
+    address: "1201 East Dorothy Lane, Fullerton, CA 92831",
+    neighborhood: "Fullerton",
+    phone: "(714) 461-1925",
+    website: "https://www.fcfullerton.org",
+    lat: 33.8742,
+    lng: -117.9065,
+
+    denomination: "Friends (Quaker)",
+    denominationShort: "Friends",
+    affiliation: ["Evangelical Friends Church"],
+    politicalLeaning: "moderate",
+
+    tagline: "Jesus. Family. City.",
+    mission: "To inspire people to find and follow Jesus in community.",
+    description: "Friends Church Fullerton is a relatively young Quaker-tradition church plant in Fullerton, California, launched around 2018 out of a Friends Community Church expansion effort. Led by Pastor Teddy Omondi, the church emphasizes the transforming power of Jesus, the flourishing of families, and active engagement in the welfare of their city. While rooted in the Friends tradition — including an emphasis on silent communion with the Spirit — the church holds evangelical convictions such as biblical inerrancy, the Trinity, and believer's baptism by immersion.",
+
+    worship: {
+      style: "Contemporary",
+      serviceTime: "Sundays at 9:29 AM",
+      extraServices: [],
+      communion: "Moment-by-moment silent communion of the believer's spirit with the Spirit of God, along with remembrance of Christ's death and self-examination",
+      livestream: true,
+    },
+
+    leadership: {
+      seniorPastor: {
+        name: "Teddy Omondi",
+        title: "Lead Pastor",
+        background: "Served 14 years in ministry before feeling called to plant Friends Church Fullerton in 2018 after attending a Friends Multiplication Conference in Haviland, Kansas. His wife Emily Omondi also serves on the pastoral team.",
+      },
+    },
+
+    history: {
+      founded: "2018",
+      milestones: [
+        "2018 — Pastor Teddy Omondi discerns a call to church planting during sabbatical",
+        "2018 — Attends Friends Multiplication Conference in Haviland, Kansas, confirming the direction",
+        "2018 — Friends Community Church commissions the expansion that becomes Friends Church Fullerton",
+        "2019 — Church establishes presence at 1201 East Dorothy Lane, Fullerton",
+      ],
+    },
+
+    size: "small",
+
+    ministries: [
+      "Kids Ministry — Faith formation for children during Sunday gatherings, led by Crystal Rodriguez",
+      "Youth Ministry — Student ministry for teenagers, co-led by Brian Wersky and Marvin and Nidya Garcia",
+      "Small Groups — Community groups for deeper fellowship and spiritual growth",
+      "Outreach — City-focused efforts aligned with being agents of hope in Fullerton",
+      "Connection and Hospitality — Welcoming newcomers and fostering community, led by Danielle Cannon",
+      "Worship Ministry — Music and worship led by Marvin and Nidya Garcia",
+    ],
+
+    social: {
+      facebook: "https://www.facebook.com/fcfullerton/",
+      instagram: "http://instagram.com/fcfullerton",
     },
   },
 
