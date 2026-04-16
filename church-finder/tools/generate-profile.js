@@ -13,10 +13,12 @@
  *   --name   "Church Name"   override name used for external searches
  *   --city   "City, State"   location hint for Wikipedia / geocoding
  *   --out    output.js       write result to file instead of stdout
+ *   --json                   output strict JSON instead of a JS object literal
  *
  * Examples:
  *   node generate-profile.js https://www.rockharbor.org
  *   node generate-profile.js https://newsong.net --city "Santa Ana, CA"
+ *   node generate-profile.js https://saddleback.com --json --out saddleback.json
  */
 
 import Anthropic from '@anthropic-ai/sdk';
@@ -87,11 +89,14 @@ function extractMeta(html) {
   const $ = cheerio.load(html);
   return {
     title:         $('title').first().text().trim(),
-    description:   $('meta[name="description"]').attr('content')      || '',
-    ogTitle:       $('meta[property="og:title"]').attr('content')     || '',
+    description:   $('meta[name="description"]').attr('content')        || '',
+    ogTitle:       $('meta[property="og:title"]').attr('content')       || '',
     ogDescription: $('meta[property="og:description"]').attr('content') || '',
-    ogSiteName:    $('meta[property="og:site_name"]').attr('content') || '',
-    canonical:     $('link[rel="canonical"]').attr('href')            || '',
+    ogSiteName:    $('meta[property="og:site_name"]').attr('content')   || '',
+    ogImage:       $('meta[property="og:image"]').attr('content')       || '',
+    twitterImage:  $('meta[name="twitter:image"]').attr('content')
+                || $('meta[name="twitter:image:src"]').attr('content')  || '',
+    canonical:     $('link[rel="canonical"]').attr('href')              || '',
     schemaName:    '',
     schemaAddress: '',
     schemaPhone:   '',
@@ -226,16 +231,32 @@ async function gather(targetUrl, opts = {}) {
 
   log(`Church: "${churchName}" | City hint: "${cityHint || 'none'}"`);
 
-  // Probe subpages concurrently
+  // Sub-paths that commonly surface pastor / leadership photos via og:image
+  const LEADERSHIP_PATHS = new Set([
+    '/staff', '/leadership', '/our-team', '/team', '/pastors',
+    '/meet-the-staff', '/meet-the-team', '/meet-our-team',
+  ]);
+
+  // Probe subpages concurrently; capture og:image from leadership pages
   log(`Probing ${SUBPATHS.length} subpages…`);
   const subResults = await Promise.all(
     SUBPATHS.map(async path => {
       const html = await fetchHtml(base + path);
-      return html ? { url: base + path, text: extractText(html) } : null;
+      if (!html) return null;
+      const text    = extractText(html);
+      const subMeta = LEADERSHIP_PATHS.has(path) ? extractMeta(html) : null;
+      const ogImage = subMeta ? (subMeta.ogImage || subMeta.twitterImage || null) : null;
+      return { url: base + path, text, ogImage };
     })
   );
-  subResults.forEach(p => p && pages.push(p));
+  subResults.forEach(p => p && pages.push({ url: p.url, text: p.text }));
   log(`Got content from ${pages.length} pages`);
+
+  // Image hints harvested from meta tags — passed to Claude as starting points
+  const heroImageUrl   = meta.ogImage || meta.twitterImage || null;
+  const pastorImageUrl = subResults.find(p => p?.ogImage)?.ogImage || null;
+  if (heroImageUrl)   log(`Hero image hint:   ${heroImageUrl}`);
+  if (pastorImageUrl) log(`Pastor image hint: ${pastorImageUrl}`);
 
   // Wikipedia
   log('Searching Wikipedia…');
@@ -276,6 +297,7 @@ async function gather(targetUrl, opts = {}) {
     pages,
     wiki, facebookText, yelpText,
     geocode,
+    heroImageUrl, pastorImageUrl,
   };
 }
 
@@ -318,30 +340,44 @@ function buildCorpus(research) {
   return corpus.slice(0, MAX_TOTAL_CORPUS);
 }
 
-async function synthesize(research) {
-  const client  = new Anthropic();
-  const corpus  = buildCorpus(research);
-  const geo     = research.geocode;
-  const social  = research.socialLinks;
+async function synthesize(research, isJson = false) {
+  const client = new Anthropic();
+  const corpus = buildCorpus(research);
+  const geo    = research.geocode;
+  const social = research.socialLinks;
+  const now    = new Date().toISOString();
+
+  // Image hints gathered from meta tags
+  const imageHints = [
+    research.heroImageUrl   ? `Hero image (og:image, home page): ${research.heroImageUrl}`         : null,
+    research.pastorImageUrl ? `Pastor image (og:image, leadership page): ${research.pastorImageUrl}` : null,
+  ].filter(Boolean).join('\n');
+
+  const outputInstructions = isJson
+    ? `Output ONLY valid JSON — double-quoted keys, no trailing commas, no JS comments, no undefined.
+Begin with { and end with }.`
+    : `Output ONLY the raw JavaScript object literal — no const, no export, no markdown code fences, no trailing semicolon.
+Begin with { and end with }.`;
 
   const systemPrompt = `You are an expert church researcher. You produce structured church profiles for a church-finder application.
 Your profiles are accurate, specific, and well-sourced from the materials provided.
 Write descriptions that capture the church's theological identity, cultural character, and community role — not generic PR language.
-When information is genuinely unavailable, write exactly "UNVERIFIED" (no quotes) as the value.`;
+When a string field is genuinely unavailable, write exactly "UNVERIFIED" (no quotes). Use false for unknown booleans; [] for unknown arrays.`;
 
   const userPrompt = `Research materials for: ${research.targetUrl}
 Church name hint: "${research.churchName}"
 ${research.cityHint ? `City/location hint: "${research.cityHint}"` : ''}
 Social links found on website: ${JSON.stringify(social)}
 ${geo ? `Geocoded coordinates from address: lat ${geo.lat}, lng ${geo.lng}` : ''}
+${imageHints ? `\nImage URLs extracted from meta tags:\n${imageHints}` : ''}
+Generated at: ${now}
 
 ---
 ${corpus}
 ---
 
-Fill out every field of the following JavaScript object template using the research materials above.
-Output ONLY the raw JavaScript object literal — no const, no export, no markdown code fences, no trailing semicolon.
-Begin with { and end with }.
+Fill out every field of the following object template using the research materials above.
+${outputInstructions}
 
 Rules:
 - id: kebab-case slug derived from the church name
@@ -350,10 +386,18 @@ Rules:
 - worship.style: "Contemporary" | "Traditional" | "Blended" | "Charismatic"
 - size: "small" (< 200) | "medium" (200–1,000) | "large" (1,000–5,000) | "mega" (5,000+)
 - description: 2–4 sentences capturing theological identity, history, and community character — factual, not promotional
-- ministries: specific named programs with a short description each, e.g. "Celebrate Recovery — 12-step Christ-centered recovery"
+- ministries: specific named programs, e.g. "Celebrate Recovery — 12-step Christ-centered recovery"
 - history.milestones: dated events as strings, e.g. "1980 — Founded by Rick Warren"
+- heroImageUrl: use the og:image hint above if it looks like a building/church exterior; otherwise leave ""
+- leadership.seniorPastor.photoUrl: use the leadership page og:image hint if it plausibly shows a person; otherwise leave ""
 - lat / lng: use geocoded values if provided; otherwise estimate from address
-- For UNVERIFIED fields, use exactly: UNVERIFIED
+- sources: list 5–10 ChurchFact entries documenting where the most important fields came from:
+    { field, value, sourceUrl, sourceType ("website"|"wikipedia"|"facebook"|"yelp"|"manual"),
+      confidence ("high"|"medium"|"low"), extractedAt, verified }
+    extractedAt should be "${now}" for all entries; verified should be false
+- dataConfidence: "high" if 5+ distinct sources used, "medium" if 2–4, "low" if mostly estimated
+- lastCrawledAt: "${now}"
+- For UNVERIFIED string fields, use exactly: UNVERIFIED
 
 {
   id: "",
@@ -361,6 +405,7 @@ Rules:
   address: "",
   neighborhood: "",
   phone: "",
+  email: "",
   website: "",
   lat: 0,
   lng: 0,
@@ -373,6 +418,8 @@ Rules:
   tagline: "",
   mission: "",
   description: "",
+
+  heroImageUrl: "",
 
   worship: {
     style: "",
@@ -387,6 +434,7 @@ Rules:
       name: "",
       title: "",
       background: "",
+      photoUrl: "",
     },
   },
 
@@ -397,18 +445,29 @@ Rules:
 
   size: "",
 
+  lgbtqAffirming: false,
+  spanishService: false,
+  multiethnic: false,
+  collegeMinistry: false,
+  kidsMinistry: false,
+
   ministries: [],
 
   social: {
     facebook: "",
     instagram: "",
   },
+
+  sources: [],
+  dataConfidence: "",
+  verifiedAt: null,
+  lastCrawledAt: "${now}",
 }`;
 
-  log('\nSending to Claude (opus-4-6)…');
+  log(`\nSending to Claude (claude-opus-4-6)${isJson ? ' [JSON mode]' : ''}…`);
   const msg = await client.messages.create({
     model:      'claude-opus-4-6',
-    max_tokens: 4096,
+    max_tokens: 6000,
     system:     systemPrompt,
     messages:   [{ role: 'user', content: userPrompt }],
   });
@@ -418,7 +477,15 @@ Rules:
 
 // ── Output formatting ────────────────────────────────────────────────────────
 
-function formatOutput(raw, churchName) {
+function formatOutput(raw, isJson) {
+  if (isJson) {
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2);
+    } catch {
+      process.stderr.write('  Warning: Claude output is not valid JSON — returning raw text\n');
+      return raw;
+    }
+  }
   const divider = '─'.repeat(60);
   return [
     `// ${divider}`,
@@ -435,12 +502,13 @@ function formatOutput(raw, churchName) {
 
 function parseArgs(argv) {
   const args = argv.slice(2);
-  const opts = { url: null, name: null, city: null, out: null };
+  const opts = { url: null, name: null, city: null, out: null, json: false };
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--name' && args[i + 1]) { opts.name = args[++i]; }
+    if      (args[i] === '--name' && args[i + 1]) { opts.name = args[++i]; }
     else if (args[i] === '--city' && args[i + 1]) { opts.city = args[++i]; }
     else if (args[i] === '--out'  && args[i + 1]) { opts.out  = args[++i]; }
-    else if (!args[i].startsWith('--')) { opts.url = args[i]; }
+    else if (args[i] === '--json')                { opts.json = true; }
+    else if (!args[i].startsWith('--'))           { opts.url  = args[i]; }
   }
   return opts;
 }
@@ -456,12 +524,13 @@ async function main() {
   if (!opts.url) {
     console.error([
       '',
-      'Usage: node generate-profile.js <url> [--name "Name"] [--city "City, ST"] [--out file.js]',
+      'Usage: node generate-profile.js <url> [--name "Name"] [--city "City, ST"] [--out file] [--json]',
       '',
       'Examples:',
       '  node generate-profile.js https://www.rockharbor.org',
       '  node generate-profile.js https://newsong.net --city "Santa Ana, CA"',
       '  node generate-profile.js https://saddleback.com --out saddleback.js',
+      '  node generate-profile.js https://saddleback.com --json --out saddleback.json',
       '',
     ].join('\n'));
     process.exit(1);
@@ -476,8 +545,8 @@ async function main() {
   log(`Target: ${opts.url}`);
 
   const research = await gather(opts.url, { name: opts.name, city: opts.city });
-  const raw      = await synthesize(research);
-  const output   = formatOutput(raw, research.churchName);
+  const raw      = await synthesize(research, opts.json);
+  const output   = formatOutput(raw, opts.json);
 
   if (opts.out) {
     writeFileSync(opts.out, output, 'utf8');

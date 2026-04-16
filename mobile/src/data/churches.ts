@@ -6,6 +6,7 @@ const CURATED_CHURCHES: Church[] = [
   {
     id: "saddleback-church-lake-forest",
     name: "Saddleback Church",
+    heroImageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/5b/Saddleback_church_Lake_Forest_building_1.jpg",
     address: "1 Saddleback Pkwy, Lake Forest, CA 92630",
     neighborhood: "Lake Forest",
     phone: "(949) 609-8000",
@@ -64,6 +65,7 @@ const CURATED_CHURCHES: Church[] = [
   {
     id: "mariners-church-irvine",
     name: "Mariners Church",
+    heroImageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/59/Mariners_Church_building.jpg",
     address: "5001 Newport Coast Dr, Irvine, CA 92603",
     neighborhood: "Irvine / Newport Coast",
     phone: "(949) 769-8450",
@@ -235,6 +237,7 @@ const CURATED_CHURCHES: Church[] = [
   {
     id: "christ-cathedral-garden-grove",
     name: "Christ Cathedral",
+    heroImageUrl: "https://upload.wikimedia.org/wikipedia/commons/0/00/2018_Christ_Cathedral_campus_-_Garden_Grove%2C_California_01.jpg",
     address: "13280 Chapman Ave, Garden Grove, CA 92840",
     neighborhood: "Garden Grove",
     phone: "(714) 971-2141",
@@ -769,6 +772,7 @@ const CURATED_CHURCHES: Church[] = [
     leadership: {
       seniorPastor: {
         name: "Greg Laurie",
+        photoUrl: "https://upload.wikimedia.org/wikipedia/commons/7/78/Greg_Laurie_%2855021522717%29_%28cropped%29.jpg",
         title: "Senior Pastor (Network-wide)",
         background: "Founded Harvest in Riverside in 1973. Bestselling Christian author and founder of the Harvest Crusades. One of the most widely recognized evangelical pastors in America.",
       },
