@@ -15,6 +15,7 @@ interface FilterContextValue {
 
   // Derived data
   filtered: Church[];
+  total: number;
   loading: boolean;
 }
 
@@ -25,7 +26,13 @@ export function FilterProvider({ children }: { children: React.ReactNode }) {
   const [featuresFilter, setFeaturesFilter] = useState<string[]>([]);
   const [leaningFilter, setLeaningFilter] = useState<string[]>([]);
   const [filtered, setFiltered] = useState<Church[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  // Fetch total (unfiltered) count once on mount
+  useEffect(() => {
+    ChurchService.getAll().then((data) => setTotal(data.length));
+  }, []);
 
   const activeFilterCount = sizesFilter.length + featuresFilter.length + leaningFilter.length;
 
@@ -67,6 +74,7 @@ export function FilterProvider({ children }: { children: React.ReactNode }) {
         activeFilterCount,
         clearFilters,
         filtered,
+        total,
         loading,
       }}
     >

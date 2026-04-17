@@ -4,6 +4,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import MapView, { Marker, Region } from 'react-native-maps';
 import { useNavigation } from '@react-navigation/native';
@@ -29,7 +30,7 @@ const SIZE_LABEL: Record<string, string> = {
 
 export default function MapScreen() {
   const navigation = useNavigation<TabScreenNavigationProp>();
-  const { filtered, activeFilterCount } = useFilters();
+  const { filtered, total, loading, activeFilterCount } = useFilters();
 
   const [selected, setSelected] = useState<Church | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -112,10 +113,15 @@ export default function MapScreen() {
         </View>
       ) : (
         <View style={styles.hintBar}>
-          <Text style={styles.hintTxt}>
-            {filtered.length} of {filtered.length === 0 ? '—' : filtered.length} churches
-            {activeFilterCount > 0 ? ' (filtered)' : ' in Orange County'} — tap a pin
-          </Text>
+          {loading ? (
+            <ActivityIndicator size="small" color="rgba(254,241,205,0.6)" />
+          ) : (
+            <Text style={styles.hintTxt}>
+              {activeFilterCount > 0
+                ? `${filtered.length} of ${total} churches (filtered) — tap a pin`
+                : `${total} churches in Orange County — tap a pin`}
+            </Text>
+          )}
         </View>
       )}
 
