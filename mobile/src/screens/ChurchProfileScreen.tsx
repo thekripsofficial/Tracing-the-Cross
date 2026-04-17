@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Church } from '../types/church';
 import ChurchService from '../services/ChurchService';
 import { RootStackParamList } from '../navigation/types';
+import DenominationModal from '../components/DenominationModal';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 type ProfileRoute = RouteProp<RootStackParamList, 'ChurchProfile'>;
@@ -38,6 +39,7 @@ export default function ChurchProfileScreen() {
   const route = useRoute<ProfileRoute>();
   const [church, setChurch] = useState<Church | null>(null);
   const [loading, setLoading] = useState(true);
+  const [denomModal, setDenomModal] = useState<string | null>(null);
 
   useEffect(() => {
     ChurchService.getById(route.params.churchId).then((data) => {
@@ -92,7 +94,10 @@ export default function ChurchProfileScreen() {
           {church.tagline ? <Text style={styles.tagline}>{church.tagline}</Text> : null}
 
           <View style={styles.pillRow}>
-            <Pill label={church.denominationShort || church.denomination} />
+            <Pill
+              label={church.denominationShort || church.denomination}
+              onPress={() => setDenomModal(church.denomination)}
+            />
             <Pill label={SIZE_LABEL[church.size] || church.size} />
             <Pill
               label={church.politicalLeaning.charAt(0).toUpperCase() + church.politicalLeaning.slice(1)}
@@ -267,6 +272,11 @@ export default function ChurchProfileScreen() {
 
         <View style={{ height: 32 }} />
       </ScrollView>
+
+      <DenominationModal
+        denomination={denomModal}
+        onClose={() => setDenomModal(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -292,7 +302,19 @@ function Row({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
-function Pill({ label, color }: { label: string; color?: string }) {
+function Pill({ label, color, onPress }: { label: string; color?: string; onPress?: () => void }) {
+  if (onPress) {
+    return (
+      <TouchableOpacity
+        style={[styles.pill, styles.pillTappable, color ? { backgroundColor: color + '22', borderColor: color + '55' } : {}]}
+        onPress={onPress}
+        activeOpacity={0.7}
+      >
+        <Text style={[styles.pillTxt, color ? { color } : {}]}>{label}</Text>
+        <Text style={styles.pillHint}>ⓘ</Text>
+      </TouchableOpacity>
+    );
+  }
   return (
     <View style={[styles.pill, color ? { backgroundColor: color + '22', borderColor: color + '55' } : {}]}>
       <Text style={[styles.pillTxt, color ? { color } : {}]}>{label}</Text>
@@ -376,6 +398,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(254,241,205,0.08)',
   },
   pillTxt: { color: 'rgba(254,241,205,0.8)', fontSize: 12, fontWeight: '600' },
+  pillTappable: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  pillHint: { color: 'rgba(254,241,205,0.35)', fontSize: 11 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12 },
   badgeTxt: { color: '#fff', fontSize: 12, fontWeight: '600' },
