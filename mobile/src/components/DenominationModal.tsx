@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#04131a',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: SCREEN_HEIGHT * 0.90,
+    height: SCREEN_HEIGHT * 0.90,
   },
 
   handle: {
