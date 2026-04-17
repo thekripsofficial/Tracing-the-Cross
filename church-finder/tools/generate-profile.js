@@ -340,6 +340,42 @@ function buildCorpus(research) {
   return corpus.slice(0, MAX_TOTAL_CORPUS);
 }
 
+// ── Corpus-based boolean detection (no Claude involvement) ───────────────────
+
+function detectBooleansFromCorpus(pages) {
+  const fullText = pages.map(p => p.text).join(' ').toLowerCase();
+
+  const hasAny = (keywords) => keywords.some(k => fullText.includes(k));
+
+  return {
+    lgbtqAffirming: hasAny([
+      'open and affirming', 'ona congregation', 'reconciling ministries',
+      'more light presbyterian', 'welcoming and affirming',
+      'reconciling congregation', 'all are welcome regardless',
+    ]),
+    spanishService: hasAny([
+      'servicio en español', 'culto en español', 'misa en español',
+      'servicio español', 'spanish service', 'spanish worship',
+      'en español', 'iglesia', 'spanish speaking',
+    ]),
+    multiethnic: hasAny([
+      'multiethnic', 'multi-ethnic', 'multicultural', 'multi-cultural',
+      'diverse congregation', 'all nations', 'every nation',
+      'cross-cultural', 'cross cultural',
+    ]),
+    collegeMinistry: hasAny([
+      'college ministry', 'college group', 'university ministry',
+      'college students', 'campus ministry', 'young adults college',
+      'college and career', 'ccm',
+    ]),
+    kidsMinistry: hasAny([
+      "children's ministry", 'kids ministry', 'kids church',
+      'sunday school', 'nursery', 'children church',
+      'kids program', 'family ministry',
+    ]),
+  };
+}
+
 async function synthesize(research, isJson = false) {
   const client = new Anthropic();
   const corpus = buildCorpus(research);
@@ -443,15 +479,6 @@ Rules:
 
   size: "",
 
-  // inclusionStatement: only populate if the church website explicitly uses
-  // phrases like "Open and Affirming", "Reconciling Ministries", "welcoming to all",
-  // or similar — quote the phrase directly. Leave "" if nothing explicit found.
-  inclusionStatement: "",
-  spanishService: false,
-  multiethnic: false,
-  collegeMinistry: false,
-  kidsMinistry: false,
-
   ministries: [],
 
   social: {
@@ -521,15 +548,15 @@ function deriveFields(profile) {
   return profile;
 }
 
-function postProcess(raw, isJson) {
+function postProcess(raw, isJson, detectedBooleans) {
   try {
-    // Parse the output — works for both JSON and JS object literals
     // eslint-disable-next-line no-new-func
     const profile = isJson ? JSON.parse(raw) : Function('"use strict"; return (' + raw + ')')();
     deriveFields(profile);
-    return isJson ? JSON.stringify(profile, null, 2) : JSON.stringify(profile, null, 2);
+    // Merge in corpus-detected booleans (never came from Claude)
+    Object.assign(profile, detectedBooleans);
+    return JSON.stringify(profile, null, 2);
   } catch {
-    // If parsing fails, fall back to raw (formatOutput handles it)
     return raw;
   }
 }
@@ -603,10 +630,11 @@ async function main() {
   process.stderr.write('\n');
   log(`Target: ${opts.url}`);
 
-  const research   = await gather(opts.url, { name: opts.name, city: opts.city });
-  const raw        = await synthesize(research, opts.json);
-  const processed  = postProcess(raw, opts.json);
-  const output     = formatOutput(processed, opts.json);
+  const research        = await gather(opts.url, { name: opts.name, city: opts.city });
+  const detectedBools   = detectBooleansFromCorpus(research.pages);
+  const raw             = await synthesize(research, opts.json);
+  const processed       = postProcess(raw, opts.json, detectedBools);
+  const output          = formatOutput(processed, opts.json);
 
   if (opts.out) {
     writeFileSync(opts.out, output, 'utf8');
