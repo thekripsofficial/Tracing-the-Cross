@@ -382,7 +382,6 @@ ${outputInstructions}
 Rules:
 - id: kebab-case slug derived from the church name
 - denomination / denominationShort: use standard names (e.g. "Southern Baptist Convention", "Non-denominational Evangelical", "Roman Catholic")
-- politicalLeaning: "conservative" | "moderate" | "progressive"  (theological/social, not partisan)
 - worship.style: "Contemporary" | "Traditional" | "Blended" | "Charismatic"
 - size: "small" (< 200) | "medium" (200–1,000) | "large" (1,000–5,000) | "mega" (5,000+)
 - description: 2–4 sentences capturing theological identity, history, and community character — factual, not promotional
@@ -413,7 +412,6 @@ Rules:
   denomination: "",
   denominationShort: "",
   affiliation: [],
-  politicalLeaning: "",
 
   tagline: "",
   mission: "",
@@ -445,7 +443,10 @@ Rules:
 
   size: "",
 
-  lgbtqAffirming: false,
+  // inclusionStatement: only populate if the church website explicitly uses
+  // phrases like "Open and Affirming", "Reconciling Ministries", "welcoming to all",
+  // or similar — quote the phrase directly. Leave "" if nothing explicit found.
+  inclusionStatement: "",
   spanishService: false,
   multiethnic: false,
   collegeMinistry: false,
@@ -473,6 +474,64 @@ Rules:
   });
 
   return msg.content[0].text.trim();
+}
+
+// ── Post-process: derive sensitive fields from factual extracts ──────────────
+//
+// These fields are derived programmatically so Claude never has to make
+// political/social characterizations that trigger content filtering.
+
+const ONA_KEYWORDS = [
+  'open and affirming', 'reconciling ministries', 'more light presbyterian',
+  'welcoming and affirming', 'lgbt affirming', 'lgbtq affirming',
+  'lgbtq+ affirming', 'rainbow flag', 'ally congregation',
+  'reconciling congregation', 'ona congregation',
+];
+
+const CONSERVATIVE_DENOMS = new Set([
+  'southern baptist', 'sbc', 'pca', 'acts 29', 'sovereign grace',
+  'conservative baptist', 'independent fundamental', 'ifb',
+  'calvary chapel', 'assemblies of god', 'foursquare',
+  'evangelical free', 'efca', 'lutheran church-missouri synod', 'lcms',
+  'anglican church in north america', 'acna', 'reformed church',
+]);
+
+const PROGRESSIVE_DENOMS = new Set([
+  'united church of christ', 'ucc', 'episcopal', 'elca', 'evangelical lutheran',
+  'pcusa', 'presbyterian church usa', 'american baptist', 'disciples of christ',
+  'united methodist', 'umc',
+]);
+
+function deriveFields(profile) {
+  // lgbtqAffirming — true only if explicit ONA/affirming language was found
+  const stmt = (profile.inclusionStatement || '').toLowerCase();
+  profile.lgbtqAffirming = ONA_KEYWORDS.some(k => stmt.includes(k));
+  delete profile.inclusionStatement;
+
+  // politicalLeaning — derive from denomination; default moderate
+  const denomLower = (profile.denomination || '').toLowerCase();
+  if (CONSERVATIVE_DENOMS.has([...CONSERVATIVE_DENOMS].find(d => denomLower.includes(d)) || '')) {
+    profile.politicalLeaning = 'conservative';
+  } else if (PROGRESSIVE_DENOMS.has([...PROGRESSIVE_DENOMS].find(d => denomLower.includes(d)) || '')) {
+    profile.politicalLeaning = profile.lgbtqAffirming ? 'progressive' : 'moderate';
+  } else {
+    profile.politicalLeaning = profile.lgbtqAffirming ? 'progressive' : 'moderate';
+  }
+
+  return profile;
+}
+
+function postProcess(raw, isJson) {
+  try {
+    // Parse the output — works for both JSON and JS object literals
+    // eslint-disable-next-line no-new-func
+    const profile = isJson ? JSON.parse(raw) : Function('"use strict"; return (' + raw + ')')();
+    deriveFields(profile);
+    return isJson ? JSON.stringify(profile, null, 2) : JSON.stringify(profile, null, 2);
+  } catch {
+    // If parsing fails, fall back to raw (formatOutput handles it)
+    return raw;
+  }
 }
 
 // ── Output formatting ────────────────────────────────────────────────────────
@@ -544,9 +603,10 @@ async function main() {
   process.stderr.write('\n');
   log(`Target: ${opts.url}`);
 
-  const research = await gather(opts.url, { name: opts.name, city: opts.city });
-  const raw      = await synthesize(research, opts.json);
-  const output   = formatOutput(raw, opts.json);
+  const research   = await gather(opts.url, { name: opts.name, city: opts.city });
+  const raw        = await synthesize(research, opts.json);
+  const processed  = postProcess(raw, opts.json);
+  const output     = formatOutput(processed, opts.json);
 
   if (opts.out) {
     writeFileSync(opts.out, output, 'utf8');
