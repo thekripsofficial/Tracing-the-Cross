@@ -93,11 +93,26 @@ export default function ChurchProfileScreen() {
           <Text style={styles.name}>{church.name}</Text>
           {church.tagline ? <Text style={styles.tagline}>{church.tagline}</Text> : null}
 
+          {/* Denomination badge — full-width tappable row */}
+          <TouchableOpacity
+            style={styles.denomBadge}
+            onPress={() => setDenomModal(church.denomination)}
+            activeOpacity={0.75}
+          >
+            <View style={styles.denomBadgeLeft}>
+              <Text style={styles.denomBadgeCap}>DENOMINATION</Text>
+              <Text style={styles.denomBadgeName}>
+                {church.denominationShort || church.denomination}
+              </Text>
+            </View>
+            <View style={styles.denomBadgeRight}>
+              <Text style={styles.denomBadgeHint}>History & Beliefs</Text>
+              <Ionicons name="chevron-forward" size={14} color="rgba(254,241,205,0.35)" />
+            </View>
+          </TouchableOpacity>
+
+          {/* Size + leaning pills */}
           <View style={styles.pillRow}>
-            <Pill
-              label={church.denominationShort || church.denomination}
-              onPress={() => setDenomModal(church.denomination)}
-            />
             <Pill label={SIZE_LABEL[church.size] || church.size} />
             <Pill
               label={church.politicalLeaning.charAt(0).toUpperCase() + church.politicalLeaning.slice(1)}
@@ -400,6 +415,31 @@ const styles = StyleSheet.create({
   pillTxt: { color: 'rgba(254,241,205,0.8)', fontSize: 12, fontWeight: '600' },
   pillTappable: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   pillHint: { color: 'rgba(254,241,205,0.35)', fontSize: 11 },
+
+  // Denomination badge
+  denomBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(254,241,205,0.06)',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(254,241,205,0.18)',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  denomBadgeLeft: { flex: 1, gap: 3 },
+  denomBadgeCap: {
+    color: 'rgba(254,241,205,0.4)',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.3,
+    textTransform: 'uppercase',
+  },
+  denomBadgeName: { color: '#fef1cd', fontSize: 15, fontWeight: '700' },
+  denomBadgeRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  denomBadgeHint: { color: 'rgba(254,241,205,0.35)', fontSize: 11 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   badge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12 },
   badgeTxt: { color: '#fff', fontSize: 12, fontWeight: '600' },

@@ -113,10 +113,10 @@ export default function DenominationModal({ denomination, onClose }: Props) {
                 </Section>
               )}
 
-              {/* Distinctives */}
-              {data.distinctives.length > 0 && (
-                <Section title="Theological Distinctives">
-                  {data.distinctives.map((d, i) => (
+              {/* Core Tenets */}
+              {data.coreTenets.length > 0 && (
+                <Section title="Core Tenets & Beliefs">
+                  {data.coreTenets.map((d, i) => (
                     <View key={i} style={styles.distinctiveRow}>
                       <View style={styles.bullet} />
                       <Text style={styles.distinctiveTxt}>{d}</Text>
