@@ -420,10 +420,15 @@ Begin with { and end with }.`
     : `Output ONLY the raw JavaScript object literal — no const, no export, no markdown code fences, no trailing semicolon.
 Begin with { and end with }.`;
 
-  const systemPrompt = `You are an expert church researcher. You produce structured church profiles for a church-finder application.
-Your profiles are accurate, specific, and well-sourced from the materials provided.
-Write descriptions that capture the church's theological identity, cultural character, and community role — not generic PR language.
-When a string field is genuinely unavailable, write exactly "UNVERIFIED" (no quotes). Use false for unknown booleans; [] for unknown arrays.`;
+  const systemPrompt = `You are a church directory researcher. Extract factual, verifiable information from the provided web content to populate a structured church profile.
+
+Strict rules:
+- Extract only facts that appear explicitly in the source material.
+- The description field must cover only: founding year, denomination, location, and worship style.
+- Do NOT include any language about the church's positions, stances, values, or views on any topic.
+- Do NOT characterize the church's culture, community, or social role.
+- When a string field is genuinely unavailable, write exactly: UNVERIFIED
+- Use false for unknown booleans; [] for unknown arrays.`;
 
   const userPrompt = `Research materials for: ${research.targetUrl}
 Church name hint: "${research.churchName}"
@@ -445,7 +450,7 @@ Rules:
 - denomination / denominationShort: use standard names (e.g. "Southern Baptist Convention", "Non-denominational Evangelical", "Roman Catholic")
 - worship.style: "Contemporary" | "Traditional" | "Blended" | "Charismatic"
 - size: "small" (< 200) | "medium" (200–1,000) | "large" (1,000–5,000) | "mega" (5,000+)
-- description: 2–4 sentences capturing theological identity, history, and community character — factual, not promotional
+- description: 2–3 sentences covering ONLY: founding year, denomination, city/neighborhood, and worship style. No stances, values, or characterizations of any kind.
 - ministries: specific named programs, e.g. "Celebrate Recovery — 12-step Christ-centered recovery"
 - history.milestones: dated events as strings, e.g. "1980 — Founded by Rick Warren"
 - heroImageUrl: use the og:image hint above if it looks like a building/church exterior; otherwise leave ""
@@ -475,7 +480,6 @@ Rules:
   affiliation: [],
 
   tagline: "",
-  mission: "",
   description: "",
 
   heroImageUrl: "",
@@ -554,6 +558,16 @@ const PROGRESSIVE_DENOMS = new Set([
   'united methodist', 'umc',
 ]);
 
+// Extract mission statement verbatim from corpus (a quote, not AI synthesis)
+function extractMission(pages) {
+  const MISSION_RE = /(?:our mission|mission statement|we exist to|we are called to)[:\s]+([^.!?\n]{20,200}[.!?])/i;
+  for (const page of pages) {
+    const match = page.text.match(MISSION_RE);
+    if (match) return match[1].trim();
+  }
+  return null;
+}
+
 function deriveFields(profile) {
   // lgbtqAffirming — true only if explicit ONA/affirming language was found
   const stmt = (profile.inclusionStatement || '').toLowerCase();
@@ -573,13 +587,13 @@ function deriveFields(profile) {
   return profile;
 }
 
-function postProcess(raw, isJson, detectedBooleans) {
+function postProcess(raw, isJson, detectedBooleans, pages) {
   try {
     // eslint-disable-next-line no-new-func
     const profile = isJson ? JSON.parse(raw) : Function('"use strict"; return (' + raw + ')')();
     deriveFields(profile);
-    // Merge in corpus-detected booleans (never came from Claude)
     Object.assign(profile, detectedBooleans);
+    profile.mission = extractMission(pages) ?? profile.mission ?? null;
     return JSON.stringify(profile, null, 2);
   } catch {
     return raw;
@@ -658,7 +672,7 @@ async function main() {
   const research        = await gather(opts.url, { name: opts.name, city: opts.city });
   const detectedBools   = detectBooleansFromCorpus(research.pages);
   const raw             = await synthesize(research, opts.json);
-  const processed       = postProcess(raw, opts.json, detectedBools);
+  const processed       = postProcess(raw, opts.json, detectedBools, research.pages);
   const output          = formatOutput(processed, opts.json);
 
   if (opts.out) {
