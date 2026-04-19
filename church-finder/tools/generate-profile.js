@@ -31,14 +31,23 @@ const FETCH_TIMEOUT_MS  = 10_000;
 const MAX_TEXT_PER_PAGE = 5_000;   // chars kept from each fetched page
 const MAX_TOTAL_CORPUS  = 28_000;  // chars sent to Claude (stays inside context)
 
-// Sub-paths to probe on the church website.  We try all of them concurrently.
+// Sub-paths to probe. Beliefs/doctrine pages are intentionally excluded —
+// they contain theological positions that trigger the API content filter.
+// Those pages are still scanned locally by detectBooleansFromCorpus()
+// but never sent to Claude.
 const SUBPATHS = [
   '/about', '/about-us', '/who-we-are', '/our-story', '/our-history',
-  '/beliefs', '/what-we-believe', '/our-beliefs', '/statement-of-faith',
   '/staff', '/leadership', '/our-team', '/team', '/pastors',
   '/meet-the-staff', '/meet-the-team', '/meet-our-team',
   '/services', '/service-times', '/visit', '/plan-a-visit', '/worship',
   '/ministries', '/ministry', '/programs', '/connect', '/groups',
+];
+
+// Beliefs pages are fetched separately — used ONLY for boolean detection,
+// never included in the Claude corpus.
+const BELIEFS_PATHS = [
+  '/beliefs', '/what-we-believe', '/our-beliefs', '/statement-of-faith',
+  '/doctrine', '/theology', '/our-doctrine', '/faith',
 ];
 
 // User-Agent used for all requests
@@ -274,6 +283,19 @@ async function gather(targetUrl, opts = {}) {
   subResults.forEach(p => p && pages.push({ url: p.url, text: p.text }));
   log(`Got content from ${pages.length} pages`);
 
+  // Fetch beliefs pages for boolean detection ONLY — never added to pages[]
+  // so they never reach the Claude corpus.
+  log('Fetching beliefs pages for local boolean detection…');
+  const beliefTexts = (await Promise.all(
+    BELIEFS_PATHS.map(async path => {
+      const html = await fetchHtml(base + path);
+      return html ? { url: base + path, text: extractText(html) } : null;
+    })
+  )).filter(Boolean);
+  // Merge into a separate array passed to detectBooleansFromCorpus
+  const allPagesForDetection = [...pages, ...beliefTexts];
+  log(`Beliefs pages fetched: ${beliefTexts.length}`);
+
   // Image hints harvested from meta tags — passed to Claude as starting points
   const heroImageUrl   = meta.ogImage || meta.twitterImage || null;
   const pastorImageUrl = subResults.find(p => p?.ogImage)?.ogImage || null;
@@ -316,7 +338,8 @@ async function gather(targetUrl, opts = {}) {
   return {
     targetUrl, churchName, cityHint,
     meta, schemas, socialLinks,
-    pages,
+    pages,                     // safe pages — sent to Claude
+    allPagesForDetection,      // includes beliefs pages — local detection only
     wiki, facebookText, yelpText,
     geocode,
     heroImageUrl, pastorImageUrl,
@@ -680,9 +703,9 @@ async function main() {
   log(`Target: ${opts.url}`);
 
   const research        = await gather(opts.url, { name: opts.name, city: opts.city });
-  const detectedBools   = detectBooleansFromCorpus(research.pages);
+  const detectedBools   = detectBooleansFromCorpus(research.allPagesForDetection);
   const raw             = await synthesize(research, opts.json);
-  const processed       = postProcess(raw, opts.json, detectedBools, research.pages);
+  const processed       = postProcess(raw, opts.json, detectedBools, research.allPagesForDetection);
   const output          = formatOutput(processed, opts.json);
 
   if (opts.out) {
