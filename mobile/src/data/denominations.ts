@@ -12,6 +12,8 @@ export interface Confession {
   year: string;
   /** What the document actually teaches */
   description: string;
+  /** ID matching ConfessionDocument.id in mobile/src/data/confessions/index.ts */
+  documentId?: string;
 }
 
 export interface SchismInfo {
@@ -154,6 +156,7 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: '39 Articles of Religion',
         year: '1563 / adopted by American church 1801',
+        documentId: 'thirty-nine-articles',
         description: 'The Reformation-era doctrinal formulary of Anglicanism, affirming: Scripture\'s sufficiency for salvation (Article 6); justification by faith alone (Article 11); only two sacraments ordained by Christ — Baptism and the Lord\'s Supper (Article 25); rejection of transubstantiation, purgatory, and the invocation of saints (Articles 22, 28, 31). The American church received them with modifications but they carry less binding weight than in other Anglican provinces.',
       },
       {
@@ -207,6 +210,7 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: '39 Articles of Religion',
         year: '1563',
+        documentId: 'thirty-nine-articles',
         description: 'The Reformation doctrinal articles affirming Protestant convictions (Scripture\'s sufficiency, justification by faith, rejection of transubstantiation and purgatory) alongside Catholic order (bishops, sacraments, creeds). Continuing Anglicans hold these as binding standards.',
       },
     ],
@@ -252,16 +256,19 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: 'Westminster Confession of Faith',
         year: '1647',
+        documentId: 'westminster-confession',
         description: 'The theological masterpiece of English Puritanism, produced by 151 ministers and laymen meeting at Westminster Abbey during the English Civil War. Chapters cover: the authority and sufficiency of Scripture; the Trinity; God\'s eternal decrees (election and reprobation); creation and providence; the Fall and original sin; the covenant of grace; Christ\'s person and offices; justification, adoption, and sanctification; the Church, Word, and sacraments; and the final judgment. The WCF remains the most comprehensive and precise statement of Reformed theology ever produced.',
       },
       {
         name: 'Westminster Shorter Catechism',
         year: '1647',
+        documentId: 'westminster-shorter-catechism',
         description: 'A companion to the Confession in 107 questions and answers intended for children and new converts. Opens with the famous Q&A: "What is the chief end of man? Man\'s chief end is to glorify God and to enjoy him forever." Summarizes law, grace, the sacraments, and the Lord\'s Prayer in accessible form. Memorized by generations of Reformed and Presbyterian children.',
       },
       {
         name: 'Heidelberg Catechism',
         year: '1563',
+        documentId: 'heidelberg-catechism',
         description: 'Commissioned by Elector Frederick III of the Palatinate, the Heidelberg Catechism is the most warmly devotional of the Reformed confessions. Its 129 questions are organized around three themes drawn from Romans: human misery (sin and guilt), redemption in Christ, and gratitude (the Christian life). Begins: "What is your only comfort in life and in death? That I am not my own, but belong — body and soul, in life and in death — to my faithful Savior, Jesus Christ."',
       },
       {
@@ -314,11 +321,13 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: 'Westminster Confession of Faith',
         year: '1647',
+        documentId: 'westminster-confession',
         description: 'The PCA requires its officers to vow to "sincerely receive and adopt" the Westminster Confession as containing the system of doctrine taught in Holy Scripture. The WCF defines Scripture\'s authority and sufficiency, God\'s sovereign decrees of election and reprobation, the covenant of grace, justification by faith alone, the visible Church and its sacraments, and Christian liberty. The PCA uses the original 1647 text, including chapters on civil magistracy, unlike the PCUSA\'s edited version.',
       },
       {
         name: 'Westminster Larger & Shorter Catechisms',
         year: '1647',
+        documentId: 'westminster-shorter-catechism',
         description: 'Required alongside the Confession for PCA officers. The Larger Catechism (196 questions) provides detailed theological and ethical instruction, including extensive treatment of the Ten Commandments and the Lord\'s Prayer. The Shorter Catechism (107 questions) is widely used for congregational instruction and children\'s education.',
       },
     ],
@@ -357,6 +366,7 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: 'Westminster Confession of Faith',
         year: '1647',
+        documentId: 'westminster-confession',
         description: 'ECO holds the Westminster Confession as its primary confessional standard. Officers affirm the Westminster Standards as "containing the system of doctrine taught in Holy Scripture," with a focus on the doctrines of grace, covenant theology, and the two sacraments.',
       },
       {
@@ -403,6 +413,7 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: 'Statement of Fundamental Truths',
         year: '1916',
+        documentId: 'ag-fundamental-truths',
         description: '16 essential doctrines adopted at the AG\'s second General Council: (1) Scriptures Inspired; (2) The One True God (Trinity); (3) The Deity of the Lord Jesus Christ; (4) The Fall of Man; (5) The Salvation of Man; (6) The Ordinances of the Church (Baptism in water, Lord\'s Supper); (7) The Baptism in the Holy Ghost; (8) The Initial Physical Evidence of the Baptism in the Holy Ghost — specifically formulated against the "Oneness" Pentecostals who denied the Trinity; (9) Sanctification; (10) The Church and Its Mission; (11) The Ministry; (12) Divine Healing; (13) The Blessed Hope (Rapture); (14) The Millennial Reign of Christ; (15) The Final Judgment; (16) The New Heavens and the New Earth.',
       },
     ],
@@ -441,6 +452,7 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: 'Calvary Chapel Distinctives',
         year: 'c. 1990s (informal)',
+        documentId: 'calvary-chapel-distinctives',
         description: 'A document by Chuck Smith outlining what makes Calvary Chapel churches distinctive: (1) thorough expository teaching through entire books of the Bible; (2) a balance between the Word and Spirit — taking seriously both the authority of Scripture and the present work of the Holy Spirit; (3) a non-charismatic position on tongues as required evidence; (4) an emphasis on prophecy and the imminence of Christ\'s return; (5) an irenic spirit that avoids unnecessary controversy. Not a creed in the formal sense but the practical theological framework all affiliated churches share.',
       },
     ],
@@ -693,6 +705,7 @@ const DENOMINATIONS: DenominationData[] = [
       {
         name: 'Second London Baptist Confession',
         year: '1689',
+        documentId: 'second-london-confession',
         description: 'A detailed Calvinist confession closely following the Westminster Confession of Faith, adapted to Baptist distinctives — replacing infant baptism with believer\'s baptism and presbyterian polity with congregational polity. Used as the standard for Reformed Baptists today.',
       },
       {

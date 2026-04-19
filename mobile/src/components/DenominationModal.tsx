@@ -9,7 +9,11 @@ import {
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
 import { findDenomination, DenominationData } from '../data/denominations';
+import { RootStackParamList } from '../navigation/types';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -19,11 +23,20 @@ interface Props {
 }
 
 export default function DenominationModal({ denomination, onClose }: Props) {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const data: DenominationData | null = denomination
     ? findDenomination(denomination)
     : null;
 
   const visible = !!denomination;
+
+  const openConfession = (documentId: string) => {
+    onClose();
+    // Small delay lets the modal animate closed before pushing the screen
+    setTimeout(() => {
+      navigation.navigate('ConfessionReader', { confessionId: documentId });
+    }, 300);
+  };
 
   return (
     <Modal
@@ -102,13 +115,35 @@ export default function DenominationModal({ denomination, onClose }: Props) {
               {data.confessions.length > 0 && (
                 <Section title="Creeds & Confessions">
                   {data.confessions.map((c, i) => (
-                    <View key={i} style={styles.confessionCard}>
-                      <View style={styles.confessionHeader}>
-                        <Text style={styles.confessionName}>{c.name}</Text>
-                        <Text style={styles.confessionYear}>{c.year}</Text>
+                    c.documentId ? (
+                      <TouchableOpacity
+                        key={i}
+                        style={[styles.confessionCard, styles.confessionCardTappable]}
+                        onPress={() => openConfession(c.documentId!)}
+                        activeOpacity={0.75}
+                      >
+                        <View style={styles.confessionHeader}>
+                          <Text style={styles.confessionName}>{c.name}</Text>
+                          <View style={styles.confessionHeaderRight}>
+                            <Text style={styles.confessionYear}>{c.year}</Text>
+                            <Ionicons name="chevron-forward" size={14} color="rgba(254,241,205,0.3)" />
+                          </View>
+                        </View>
+                        <Text style={styles.confessionDesc}>{c.description}</Text>
+                        <View style={styles.readBadge}>
+                          <Ionicons name="book-outline" size={11} color="#e1a604" />
+                          <Text style={styles.readBadgeText}>Read document</Text>
+                        </View>
+                      </TouchableOpacity>
+                    ) : (
+                      <View key={i} style={styles.confessionCard}>
+                        <View style={styles.confessionHeader}>
+                          <Text style={styles.confessionName}>{c.name}</Text>
+                          <Text style={styles.confessionYear}>{c.year}</Text>
+                        </View>
+                        <Text style={styles.confessionDesc}>{c.description}</Text>
                       </View>
-                      <Text style={styles.confessionDesc}>{c.description}</Text>
-                    </View>
+                    )
                   ))}
                 </Section>
               )}
@@ -279,10 +314,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(254,241,205,0.1)',
   },
+  confessionCardTappable: {
+    borderColor: 'rgba(225,166,4,0.25)',
+  },
   confessionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  confessionHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   confessionName: { flex: 1, color: '#fef1cd', fontSize: 13, fontWeight: '700', lineHeight: 18 },
   confessionYear: { color: 'rgba(254,241,205,0.4)', fontSize: 11, paddingTop: 2 },
   confessionDesc: { color: 'rgba(254,241,205,0.6)', fontSize: 12, lineHeight: 18 },
+  readBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  readBadgeText: { color: '#e1a604', fontSize: 11, fontWeight: '600' },
 
   distinctiveRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   distinctiveTxt: { flex: 1, color: 'rgba(254,241,205,0.75)', fontSize: 13, lineHeight: 20 },
