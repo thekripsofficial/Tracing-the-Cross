@@ -451,7 +451,12 @@ Field rules — extract only, never infer or characterize:
 - heroImageUrl: use home page og:image hint if provided; else ""
 - affiliation: array of named networks/denominations explicitly mentioned (e.g. ["Acts 29", "SBC"])
 - social.facebook / social.instagram: URLs only if found in social links
-- sources: 3–6 entries: { field, value, sourceUrl, sourceType, confidence, extractedAt: "${now}", verified: false }
+- sources: 3–6 entries with ONLY these keys — no quotes, no text excerpts:
+    { field, sourceUrl, sourceType, confidence, extractedAt: "${now}", verified: false }
+    field: the profile field this source supports (e.g. "name", "worship.serviceTime")
+    sourceUrl: the URL where this was found
+    sourceType: "website" | "wikipedia" | "facebook" | "yelp"
+    confidence: "high" | "medium" | "low"
 - dataConfidence: "high" (4+ sources), "medium" (2–3), "low" (1 or estimated)
 
 {
@@ -491,15 +496,17 @@ Field rules — extract only, never infer or characterize:
     "facebook": "",
     "instagram": ""
   },
-  "sources": [],
+  "sources": [
+    { "field": "", "sourceUrl": "", "sourceType": "", "confidence": "", "extractedAt": "${now}", "verified": false }
+  ],
   "dataConfidence": "",
   "verifiedAt": null,
   "lastCrawledAt": "${now}"
 }`;
 
-  log(`\nSending to Claude (claude-opus-4-6)${isJson ? ' [JSON mode]' : ''}…`);
+  log(`\nSending to Claude (claude-sonnet-4-6)…`);
   const msg = await client.messages.create({
-    model:      'claude-opus-4-6',
+    model:      'claude-sonnet-4-6',
     max_tokens: 6000,
     system:     systemPrompt,
     messages:   [{ role: 'user', content: userPrompt }],
