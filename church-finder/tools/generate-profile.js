@@ -404,9 +404,8 @@ function detectBooleansFromCorpus(pages) {
 async function synthesize(research, isJson = false) {
   const client = new Anthropic();
   const corpus = buildCorpus(research);
-  const geo    = research.geocode;
-  const social = research.socialLinks;
-  const now    = new Date().toISOString();
+  const geo  = research.geocode;
+  const now  = new Date().toISOString();
 
   // Image hints gathered from meta tags
   const imageHints = [
@@ -420,105 +419,82 @@ Begin with { and end with }.`
     : `Output ONLY the raw JavaScript object literal — no const, no export, no markdown code fences, no trailing semicolon.
 Begin with { and end with }.`;
 
-  const systemPrompt = `You are a church directory researcher. Extract factual, verifiable information from the provided web content to populate a structured church profile.
+  // Claude only extracts closed-set categoricals and explicit factual strings.
+  // Zero free-form text — no descriptions, no backgrounds, no taglines.
+  // All synthesized/descriptive fields are built in postProcess().
+  const systemPrompt = `You are a data extraction tool. Extract only explicitly stated facts from church website text. Output structured data only — no descriptions, summaries, or characterizations of any kind. If a value is not explicitly present in the source, output UNVERIFIED for strings, 0 for numbers, false for booleans, [] for arrays.`;
 
-Strict rules:
-- Extract only facts that appear explicitly in the source material.
-- The description field must cover only: founding year, denomination, location, and worship style.
-- Do NOT include any language about the church's positions, stances, values, or views on any topic.
-- Do NOT characterize the church's culture, community, or social role.
-- When a string field is genuinely unavailable, write exactly: UNVERIFIED
-- Use false for unknown booleans; [] for unknown arrays.`;
-
-  const userPrompt = `Research materials for: ${research.targetUrl}
+  const userPrompt = `Extract church directory data from the following web content.
+Source URL: ${research.targetUrl}
 Church name hint: "${research.churchName}"
-${research.cityHint ? `City/location hint: "${research.cityHint}"` : ''}
-Social links found on website: ${JSON.stringify(social)}
-${geo ? `Geocoded coordinates from address: lat ${geo.lat}, lng ${geo.lng}` : ''}
-${imageHints ? `\nImage URLs extracted from meta tags:\n${imageHints}` : ''}
-Generated at: ${now}
+${geo ? `Geocoded coordinates: lat ${geo.lat}, lng ${geo.lng}` : ''}
+${imageHints ? `Image URL hints:\n${imageHints}` : ''}
 
 ---
 ${corpus}
 ---
 
-Fill out every field of the following object template using the research materials above.
 ${outputInstructions}
 
-Rules:
-- id: kebab-case slug derived from the church name
-- denomination / denominationShort: use standard names (e.g. "Southern Baptist Convention", "Non-denominational Evangelical", "Roman Catholic")
-- worship.style: "Contemporary" | "Traditional" | "Blended" | "Charismatic"
-- size: "small" (< 200) | "medium" (200–1,000) | "large" (1,000–5,000) | "mega" (5,000+)
-- description: 2–3 sentences covering ONLY: founding year, denomination, city/neighborhood, and worship style. No stances, values, or characterizations of any kind.
-- ministries: specific named programs, e.g. "Celebrate Recovery — 12-step Christ-centered recovery"
-- history.milestones: dated events as strings, e.g. "1980 — Founded by Rick Warren"
-- heroImageUrl: use the og:image hint above if it looks like a building/church exterior; otherwise leave ""
-- leadership.seniorPastor.photoUrl: use the leadership page og:image hint if it plausibly shows a person; otherwise leave ""
-- lat / lng: use geocoded values if provided; otherwise estimate from address
-- sources: list 5–10 ChurchFact entries documenting where the most important fields came from:
-    { field, value, sourceUrl, sourceType ("website"|"wikipedia"|"facebook"|"yelp"|"manual"),
-      confidence ("high"|"medium"|"low"), extractedAt, verified }
-    extractedAt should be "${now}" for all entries; verified should be false
-- dataConfidence: "high" if 5+ distinct sources used, "medium" if 2–4, "low" if mostly estimated
-- lastCrawledAt: "${now}"
-- For UNVERIFIED string fields, use exactly: UNVERIFIED
+Field rules — extract only, never infer or characterize:
+- id: kebab-case from church name
+- denomination: standard name (e.g. "Southern Baptist Convention", "Roman Catholic", "Non-denominational Evangelical")
+- denominationShort: abbreviation (e.g. "SBC", "Catholic", "Non-denom")
+- worship.style: one of "Contemporary" "Traditional" "Blended" "Charismatic" — pick based on explicit words on site
+- worship.serviceTime: exact time string as written on site (e.g. "Sundays 9am & 11am")
+- size: "small" "medium" "large" "mega" — only if attendance figure is stated; otherwise UNVERIFIED
+- leadership.seniorPastor.name: full name as written
+- leadership.seniorPastor.title: exact title as written (e.g. "Senior Pastor", "Lead Pastor")
+- leadership.seniorPastor.photoUrl: use leadership page og:image hint if provided; else ""
+- history.founded: year as string (e.g. "1985") — only if explicitly stated
+- history.milestones: dated events verbatim, e.g. ["1985 — Founded", "2003 — Moved to current campus"]
+- heroImageUrl: use home page og:image hint if provided; else ""
+- affiliation: array of named networks/denominations explicitly mentioned (e.g. ["Acts 29", "SBC"])
+- social.facebook / social.instagram: URLs only if found in social links
+- sources: 3–6 entries: { field, value, sourceUrl, sourceType, confidence, extractedAt: "${now}", verified: false }
+- dataConfidence: "high" (4+ sources), "medium" (2–3), "low" (1 or estimated)
 
 {
-  id: "",
-  name: "",
-  address: "",
-  neighborhood: "",
-  phone: "",
-  email: "",
-  website: "",
-  lat: 0,
-  lng: 0,
-
-  denomination: "",
-  denominationShort: "",
-  affiliation: [],
-
-  tagline: "",
-  description: "",
-
-  heroImageUrl: "",
-
-  worship: {
-    style: "",
-    serviceTime: "",
-    extraServices: [],
-    communion: "",
-    livestream: false,
+  "id": "",
+  "name": "",
+  "address": "",
+  "neighborhood": "",
+  "phone": "",
+  "email": "",
+  "website": "${research.targetUrl}",
+  "lat": 0,
+  "lng": 0,
+  "denomination": "",
+  "denominationShort": "",
+  "affiliation": [],
+  "worship": {
+    "style": "",
+    "serviceTime": "",
+    "extraServices": [],
+    "communion": "",
+    "livestream": false
   },
-
-  leadership: {
-    seniorPastor: {
-      name: "",
-      title: "",
-      background: "",
-      photoUrl: "",
-    },
+  "leadership": {
+    "seniorPastor": {
+      "name": "",
+      "title": "",
+      "photoUrl": ""
+    }
   },
-
-  history: {
-    founded: "",
-    milestones: [],
+  "history": {
+    "founded": "",
+    "milestones": []
   },
-
-  size: "",
-
-  ministries: [],
-
-  social: {
-    facebook: "",
-    instagram: "",
+  "size": "",
+  "heroImageUrl": "",
+  "social": {
+    "facebook": "",
+    "instagram": ""
   },
-
-  sources: [],
-  dataConfidence: "",
-  verifiedAt: null,
-  lastCrawledAt: "${now}",
+  "sources": [],
+  "dataConfidence": "",
+  "verifiedAt": null,
+  "lastCrawledAt": "${now}"
 }`;
 
   log(`\nSending to Claude (claude-opus-4-6)${isJson ? ' [JSON mode]' : ''}…`);
@@ -559,6 +535,15 @@ const PROGRESSIVE_DENOMS = new Set([
 ]);
 
 // Extract mission statement verbatim from corpus (a quote, not AI synthesis)
+function extractTagline(pages) {
+  const TAGLINE_RE = /(?:our tagline|our slogan|we are)[:\s]+"?([^".\n]{10,80})"?/i;
+  for (const page of pages) {
+    const match = page.text.match(TAGLINE_RE);
+    if (match) return match[1].trim();
+  }
+  return null;
+}
+
 function extractMission(pages) {
   const MISSION_RE = /(?:our mission|mission statement|we exist to|we are called to)[:\s]+([^.!?\n]{20,200}[.!?])/i;
   for (const page of pages) {
@@ -587,13 +572,31 @@ function deriveFields(profile) {
   return profile;
 }
 
-function postProcess(raw, isJson, detectedBooleans, pages) {
+function buildDescription(profile) {
+  const parts = [];
+  if (profile.name) parts.push(profile.name);
+  const loc = [profile.neighborhood, profile.address?.split(',').slice(-2).join(',').trim()].filter(Boolean)[0];
+  if (loc) parts.push(`is located in ${loc}`);
+  if (profile.denomination && profile.denomination !== 'UNVERIFIED') parts.push(`and is affiliated with the ${profile.denomination}`);
+  if (profile.history?.founded && profile.history.founded !== 'UNVERIFIED') parts.push(`Founded in ${profile.history.founded}`);
+  if (profile.worship?.style && profile.worship.style !== 'UNVERIFIED') parts.push(`${profile.worship.style} worship`);
+  return parts.length > 1
+    ? `${parts[0]} ${parts[1]}${parts[2] ? ' ' + parts[2] : ''}. ${parts[3] ? parts[3] + (parts[4] ? ' with ' + parts[4].toLowerCase() + '.' : '.') : ''}`
+    : null;
+}
+
+function postProcess(raw, _isJson, detectedBooleans, pages) {
   try {
-    // eslint-disable-next-line no-new-func
-    const profile = isJson ? JSON.parse(raw) : Function('"use strict"; return (' + raw + ')')();
+    const profile = JSON.parse(raw);
     deriveFields(profile);
     Object.assign(profile, detectedBooleans);
-    profile.mission = extractMission(pages) ?? profile.mission ?? null;
+    profile.mission   = extractMission(pages) ?? null;
+    profile.tagline   = extractTagline(pages) ?? null;
+    profile.description = buildDescription(profile) ?? null;
+    // background removed — pastor bio not generated
+    if (profile.leadership?.seniorPastor) {
+      delete profile.leadership.seniorPastor.background;
+    }
     return JSON.stringify(profile, null, 2);
   } catch {
     return raw;
