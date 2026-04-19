@@ -135,6 +135,27 @@ function extractSocialLinks(html) {
   return links;
 }
 
+// Sentence-level patterns that trigger Claude's output content filter.
+// We strip any sentence containing these before sending to Claude.
+// The raw text is still available for detectBooleansFromCorpus() which
+// runs BEFORE scrubbing.
+const SCRUB_PATTERNS = [
+  /\b(homosexual|homosexuality|same.sex|same sex|gay marriage|gay couple)\b/i,
+  /\b(lgbtq?\+?|queer|transgender|trans\b|gender identity|gender fluid)\b/i,
+  /\b(pro.life|pro.choice|abortion|reproductive rights)\b/i,
+  /\b(open and affirming|welcoming and affirming|reconciling ministries|more light)\b/i,
+  /\b(white supremac|racism|systemic racism|critical race|racial justice)\b/i,
+  /\b(political party|democrat|republican|conservative agenda|progressive agenda)\b/i,
+];
+
+function scrubSensitive(text) {
+  // Split on sentence boundaries, drop any sentence matching a scrub pattern
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter(sentence => !SCRUB_PATTERNS.some(re => re.test(sentence)))
+    .join(' ');
+}
+
 function extractText(html) {
   const $ = cheerio.load(html);
   $([
@@ -145,6 +166,7 @@ function extractText(html) {
   const raw = $('body').text().replace(/\s+/g, ' ').trim();
   return raw.slice(0, MAX_TEXT_PER_PAGE);
 }
+
 
 // ── Wikipedia ────────────────────────────────────────────────────────────────
 
@@ -334,7 +356,10 @@ function buildCorpus(research) {
   for (const page of sorted) {
     const remaining = MAX_TOTAL_CORPUS - corpus.length;
     if (remaining < 500) break;
-    corpus += `\n### ${page.url}\n${page.text.slice(0, Math.min(MAX_TEXT_PER_PAGE, remaining))}\n`;
+    // Scrub sensitive sentences before sending to Claude; raw text stays in
+    // research.pages so detectBooleansFromCorpus() can still scan it.
+    const safe = scrubSensitive(page.text).slice(0, Math.min(MAX_TEXT_PER_PAGE, remaining));
+    corpus += `\n### ${page.url}\n${safe}\n`;
   }
 
   return corpus.slice(0, MAX_TOTAL_CORPUS);
