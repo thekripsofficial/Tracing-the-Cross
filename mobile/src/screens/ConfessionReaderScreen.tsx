@@ -72,7 +72,7 @@ export default function ConfessionReaderScreen({ route, navigation }: Props) {
   const isLast = selectedSectionIndex === doc.sections.length - 1;
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
