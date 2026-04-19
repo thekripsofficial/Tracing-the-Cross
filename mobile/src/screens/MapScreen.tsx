@@ -131,14 +131,16 @@ export default function MapScreen() {
   );
 }
 
-const CHURCH_PIN = require('../../assets/churchPin.png');
+const CHURCH_PIN = require('../../assets/churchPinBlack.png');
 
 function CrossPin({ selected }: { selected: boolean }) {
-  const size = selected ? 42 : 34;
+  // Source image is 1024×1536 (2:3 ratio)
+  const width = selected ? 46 : 36;
+  const height = width * 1.5;
   return (
     <Image
       source={CHURCH_PIN}
-      style={{ width: size, height: size, opacity: selected ? 1 : 0.85 }}
+      style={{ width, height, opacity: selected ? 1 : 0.9 }}
       resizeMode="contain"
     />
   );
