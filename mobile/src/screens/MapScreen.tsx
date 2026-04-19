@@ -3,6 +3,7 @@ import {
   StyleSheet,
   View,
   Text,
+  Image,
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
@@ -130,13 +131,16 @@ export default function MapScreen() {
   );
 }
 
+const CHURCH_PIN = require('../../assets/churchPin.png');
+
 function CrossPin({ selected }: { selected: boolean }) {
-  const size = selected ? 36 : 30;
+  const size = selected ? 42 : 34;
   return (
-    <View style={[styles.pin, { width: size, height: size, borderRadius: size / 2, opacity: selected ? 1 : 0.85 }]}>
-      <View style={styles.crossV} />
-      <View style={styles.crossH} />
-    </View>
+    <Image
+      source={CHURCH_PIN}
+      style={{ width: size, height: size, opacity: selected ? 1 : 0.85 }}
+      resizeMode="contain"
+    />
   );
 }
 
