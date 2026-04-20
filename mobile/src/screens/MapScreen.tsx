@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, Region } from 'react-native-maps';
 import { useNavigation } from '@react-navigation/native';
 
@@ -68,6 +69,16 @@ export default function MapScreen() {
           </Marker>
         ))}
       </MapView>
+
+      {/* Read button — top left */}
+      <TouchableOpacity
+        style={styles.readBtn}
+        onPress={() => navigation.navigate('ConfessionsList')}
+        activeOpacity={0.8}
+      >
+        <Ionicons name="book-outline" size={20} color="#fef1cd" />
+        <Text style={styles.readBtnText}>Read</Text>
+      </TouchableOpacity>
 
       {/* Hamburger / filter button */}
       <TouchableOpacity
@@ -241,4 +252,27 @@ const styles = StyleSheet.create({
   pin: { backgroundColor: '#04131a', alignItems: 'center', justifyContent: 'center' },
   crossV: { position: 'absolute', width: 3, height: '60%', backgroundColor: '#fef1cd', borderRadius: 2 },
   crossH: { position: 'absolute', width: '55%', height: 3, backgroundColor: '#fef1cd', borderRadius: 2, top: '30%' },
+
+  readBtn: {
+    position: 'absolute',
+    top: 56,
+    left: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#04131a',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 6,
+  },
+  readBtnText: {
+    color: '#fef1cd',
+    fontSize: 13,
+    fontWeight: '600',
+  },
 });

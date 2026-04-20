@@ -810,6 +810,12 @@ const DENOMINATIONS: DenominationData[] = [
 
 // ── Lookup ────────────────────────────────────────────────────────────────────
 
+export function findDenominationsForConfession(documentId: string): DenominationData[] {
+  return DENOMINATIONS.filter((d) =>
+    d.confessions.some((c) => c.documentId === documentId)
+  );
+}
+
 export function findDenomination(denominationStr: string): DenominationData | null {
   if (!denominationStr) return null;
   const lower = denominationStr.toLowerCase().trim();

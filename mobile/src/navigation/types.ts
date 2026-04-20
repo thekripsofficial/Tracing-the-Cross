@@ -5,6 +5,7 @@ import type { CompositeNavigationProp } from '@react-navigation/native';
 export type RootStackParamList = {
   MainTabs: undefined;
   ChurchProfile: { churchId: string };
+  ConfessionsList: undefined;
   ConfessionReader: { confessionId: string };
 };
 

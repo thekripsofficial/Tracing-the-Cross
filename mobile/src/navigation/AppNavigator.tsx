@@ -9,6 +9,7 @@ import MapScreen from '../screens/MapScreen';
 import ListScreen from '../screens/ListScreen';
 import ChurchProfileScreen from '../screens/ChurchProfileScreen';
 import ConfessionReaderScreen from '../screens/ConfessionReaderScreen';
+import ConfessionsListScreen from '../screens/ConfessionsListScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -59,6 +60,11 @@ export default function AppNavigator() {
             headerTitle: '',
             headerBackTitle: 'Back',
           }}
+        />
+        <Stack.Screen
+          name="ConfessionsList"
+          component={ConfessionsListScreen}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="ConfessionReader"

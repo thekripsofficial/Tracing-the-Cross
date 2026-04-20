@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import { findConfession, ConfessionDocument } from '../data/confessions/index';
+import { findDenominationsForConfession, DenominationData } from '../data/denominations';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ConfessionReader'>;
 
@@ -70,6 +71,7 @@ export default function ConfessionReaderScreen({ route, navigation }: Props) {
   const section = doc.sections[selectedSectionIndex];
   const isFirst = selectedSectionIndex === 0;
   const isLast = selectedSectionIndex === doc.sections.length - 1;
+  const usedBy: DenominationData[] = findDenominationsForConfession(doc.id);
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -143,6 +145,24 @@ export default function ConfessionReaderScreen({ route, navigation }: Props) {
               <Ionicons name="chevron-forward" size={16} color="rgba(254,241,205,0.3)" />
             </TouchableOpacity>
           ))}
+
+          {/* Used by denominations */}
+          {usedBy.length > 0 && (
+            <View style={styles.usedBySection}>
+              <Text style={styles.usedByHeading}>Used by</Text>
+              {usedBy.map((d) => (
+                <View key={d.id} style={styles.usedByRow}>
+                  <View style={[styles.usedByDot, { backgroundColor: d.traditionColor }]} />
+                  <View style={styles.usedByText}>
+                    <Text style={styles.usedByName}>{d.name}</Text>
+                    <Text style={styles.usedByTradition}>{d.tradition}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+
+          <View style={{ height: 32 }} />
         </ScrollView>
       ) : (
         /* ── Section Reader ── */
@@ -421,5 +441,46 @@ const styles = StyleSheet.create({
   navCounter: {
     color: 'rgba(254,241,205,0.35)',
     fontSize: 13,
+  },
+
+  /* Used by */
+  usedBySection: {
+    marginTop: 28,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(254,241,205,0.08)',
+  },
+  usedByHeading: {
+    color: 'rgba(254,241,205,0.35)',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    marginBottom: 12,
+  },
+  usedByRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(254,241,205,0.05)',
+  },
+  usedByDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    flexShrink: 0,
+  },
+  usedByText: { flex: 1 },
+  usedByName: {
+    color: '#fef1cd',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  usedByTradition: {
+    color: 'rgba(254,241,205,0.4)',
+    fontSize: 11,
+    marginTop: 1,
   },
 });
