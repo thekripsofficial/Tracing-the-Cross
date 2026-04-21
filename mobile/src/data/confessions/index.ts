@@ -15,6 +15,7 @@ import secondLondonConfession from './secondLondonConfession';
 import chicagoStatementInerrancy from './chicagoStatementInerrancy';
 import agFundamentalTruths from './agFundamentalTruths';
 import calvaryChapelDistinctives from './calvaryChapelDistinctives';
+import westminsterLargerCatechism from './westminsterLargerCatechism';
 
 export const ALL_CONFESSIONS: ConfessionDocument[] = [
   apostlesCreed,
@@ -25,6 +26,7 @@ export const ALL_CONFESSIONS: ConfessionDocument[] = [
   heidelbergCatechism,
   westminsterConfession,
   westminsterShorterCatechism,
+  westminsterLargerCatechism,
   canonsDort,
   secondLondonConfession,
   thirtyNineArticles,
