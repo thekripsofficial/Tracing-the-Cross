@@ -13,3 +13,20 @@ CREATE TABLE IF NOT EXISTS churches (
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ── Church profiles ───────────────────────────────────────────────────────────
+-- One row per church. Populated by profileChurches.js after ingestion.
+-- status values: 'profiled' | 'no_website' | 'scrape_failed' | 'extract_failed'
+
+CREATE TABLE IF NOT EXISTS church_profiles (
+  id               SERIAL PRIMARY KEY,
+  church_id        INT         NOT NULL UNIQUE REFERENCES churches(id) ON DELETE CASCADE,
+  website_url      TEXT,
+  denomination     TEXT,
+  service_times    JSONB       NOT NULL DEFAULT '[]',
+  leadership       JSONB       NOT NULL DEFAULT '[]',
+  status           TEXT        NOT NULL DEFAULT 'profiled',
+  scraped_at       TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

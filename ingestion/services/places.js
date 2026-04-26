@@ -62,8 +62,33 @@ async function fetchChurchesFromGooglePlaces(city) {
   return results;
 }
 
+/**
+ * Fetches the website URL for a single place using the Place Details API.
+ * Note: the "website" field is billed at the Contact tier (~$0.003/call).
+ *
+ * @param {string} placeId
+ * @returns {Promise<string|null>}
+ */
+async function getPlaceWebsite(placeId) {
+  const response = await axios.get(
+    'https://maps.googleapis.com/maps/api/place/details/json',
+    {
+      params: {
+        place_id: placeId,
+        fields:   'website',
+        key:      process.env.GOOGLE_API_KEY,
+      },
+      timeout: 10_000,
+    }
+  );
+
+  const body = response.data;
+  if (body.status !== 'OK') return null;
+  return body.result?.website ?? null;
+}
+
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-module.exports = { fetchChurchesFromGooglePlaces };
+module.exports = { fetchChurchesFromGooglePlaces, getPlaceWebsite };

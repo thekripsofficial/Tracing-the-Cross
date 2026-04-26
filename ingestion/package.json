@@ -1,14 +1,17 @@
 {
   "name": "church-ingestion",
   "version": "1.0.0",
-  "description": "Fetches churches from Google Places API and stores them in PostgreSQL",
+  "description": "Fetches churches from Google Places, scrapes their websites, and extracts profiles with AI",
   "main": "index.js",
   "scripts": {
-    "ingest": "node index.js",
-    "ingest:city": "node index.js"
+    "ingest":   "node index.js",
+    "profile":  "node profileChurches.js",
+    "all":      "node index.js && node profileChurches.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
     "axios": "^1.7.2",
+    "cheerio": "^1.0.0",
     "dotenv": "^16.4.5",
     "pg": "^8.13.1"
   }
