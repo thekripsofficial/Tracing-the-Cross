@@ -32,10 +32,13 @@ export default function DenominationModal({ denomination, onClose }: Props) {
 
   const openConfession = (documentId: string) => {
     onClose();
-    // Small delay lets the modal animate closed before pushing the screen
-    setTimeout(() => {
-      navigation.navigate('ConfessionReader', { confessionId: documentId });
-    }, 300);
+    setTimeout(() => navigation.navigate('ConfessionReader', { confessionId: documentId }), 300);
+  };
+
+  const openFullProfile = () => {
+    if (!data) return;
+    onClose();
+    setTimeout(() => navigation.navigate('Denomination', { denominationId: data.id }), 300);
   };
 
   return (
@@ -159,6 +162,12 @@ export default function DenominationModal({ denomination, onClose }: Props) {
                   ))}
                 </Section>
               )}
+
+              {/* See full profile */}
+              <TouchableOpacity style={styles.fullProfileBtn} onPress={openFullProfile} activeOpacity={0.8}>
+                <Text style={styles.fullProfileTxt}>See full denomination profile</Text>
+                <Ionicons name="arrow-forward" size={14} color="#04131a" />
+              </TouchableOpacity>
 
               <View style={{ height: 24 }} />
             </ScrollView>
@@ -336,6 +345,18 @@ const styles = StyleSheet.create({
     marginTop: 7,
     flexShrink: 0,
   },
+
+  fullProfileBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#fef1cd',
+    borderRadius: 12,
+    paddingVertical: 13,
+    marginTop: 8,
+  },
+  fullProfileTxt: { color: '#04131a', fontSize: 14, fontWeight: '700' },
 
   noData: { padding: 32, alignItems: 'center', gap: 10 },
   noDataTitle: { color: '#fef1cd', fontSize: 16, fontWeight: '700' },

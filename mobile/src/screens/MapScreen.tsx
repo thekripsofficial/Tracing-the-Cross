@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -15,6 +15,8 @@ import { Church } from '../types/church';
 import { useFilters } from '../context/FilterContext';
 import FilterModal from '../components/FilterModal';
 import { TabScreenNavigationProp } from '../navigation/types';
+import { fetchNearbyChurches, Bounds } from '../services/api';
+import CHURCHES from '../data/churches';
 
 const OC_REGION: Region = {
   latitude: 33.7175,
@@ -30,16 +32,110 @@ const SIZE_LABEL: Record<string, string> = {
   mega: 'Mega',
 };
 
+/** Compute fetch limit from latitudeDelta — fewer pins when zoomed out. */
+function limitForDelta(delta: number): number {
+  if (delta > 2.0)  return 30;
+  if (delta > 0.8)  return 75;
+  if (delta > 0.25) return 150;
+  return 300;
+}
+
+function regionToBounds(region: Region): Bounds {
+  const halfLat = region.latitudeDelta / 2;
+  const halfLng = region.longitudeDelta / 2;
+  return {
+    minLat: region.latitude - halfLat,
+    maxLat: region.latitude + halfLat,
+    minLng: region.longitude - halfLng,
+    maxLng: region.longitude + halfLng,
+  };
+}
+
+function churchInBounds(church: Church, bounds: Bounds): boolean {
+  return (
+    church.lat >= bounds.minLat &&
+    church.lat <= bounds.maxLat &&
+    church.lng >= bounds.minLng &&
+    church.lng <= bounds.maxLng
+  );
+}
+
 export default function MapScreen() {
   const navigation = useNavigation<TabScreenNavigationProp>();
-  const { filtered, total, loading, activeFilterCount } = useFilters();
+  const { sizesFilter, featuresFilter, leaningFilter, activeFilterCount } = useFilters();
 
-  const [selected, setSelected] = useState<Church | null>(null);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const mapRef = useRef<MapView>(null);
+  const [selected, setSelected]         = useState<Church | null>(null);
+  const [filterOpen, setFilterOpen]     = useState(false);
+  const [fetching, setFetching]         = useState(false);
+  const [searchPending, setSearchPending] = useState(false);
+  const [visibleChurches, setVisibleChurches] = useState<Church[]>([]);
+
+  const regionRef = useRef<Region>(OC_REGION);
+  const mapRef    = useRef<MapView>(null);
+  // Prevents onRegionChangeComplete from clearing selection after a programmatic animateToRegion
+  const skipNextRegionChange = useRef(false);
+
+  // Apply client-side filters to a church list
+  const applyFilters = useCallback((churches: Church[]): Church[] => {
+    return churches.filter((c) => {
+      if (sizesFilter.length > 0 && !sizesFilter.includes(c.size)) return false;
+      if (featuresFilter.includes('lgbtq')      && !c.lgbtqAffirming)   return false;
+      if (featuresFilter.includes('spanish')    && !c.spanishService)   return false;
+      if (featuresFilter.includes('multiethnic') && !c.multiethnic)     return false;
+      if (featuresFilter.includes('college')    && !c.collegeMinistry)  return false;
+      if (featuresFilter.includes('kids')       && !c.kidsMinistry)     return false;
+      if (leaningFilter.length > 0 && !leaningFilter.includes(c.politicalLeaning)) return false;
+      return true;
+    });
+  }, [sizesFilter, featuresFilter, leaningFilter]);
+
+  const searchArea = useCallback(async (region: Region) => {
+    setFetching(true);
+    setSearchPending(false);
+    const bounds = regionToBounds(region);
+    const limit  = limitForDelta(region.latitudeDelta);
+
+    // Static churches within bounds
+    const staticInBounds = applyFilters(CHURCHES.filter((c) => churchInBounds(c, bounds)));
+
+    // DB churches from server
+    const dbRaw = await fetchNearbyChurches(bounds, limit);
+    const dbFiltered = applyFilters(dbRaw as Church[]);
+
+    // Merge — dedupe by id
+    const seen = new Set<string>();
+    const merged: Church[] = [];
+    for (const c of [...staticInBounds, ...dbFiltered]) {
+      if (!seen.has(c.id)) { seen.add(c.id); merged.push(c); }
+    }
+
+    setVisibleChurches(merged);
+    setFetching(false);
+  }, [applyFilters]);
+
+  // Initial load for OC region
+  useEffect(() => {
+    searchArea(OC_REGION);
+  }, []);
+
+  // Re-search when filters change
+  useEffect(() => {
+    searchArea(regionRef.current);
+  }, [sizesFilter, featuresFilter, leaningFilter]);
+
+  function onRegionChangeComplete(region: Region) {
+    regionRef.current = region;
+    if (skipNextRegionChange.current) {
+      skipNextRegionChange.current = false;
+      return;
+    }
+    setSearchPending(true);
+    setSelected(null);
+  }
 
   function selectChurch(church: Church) {
     setSelected(church);
+    skipNextRegionChange.current = true;
     mapRef.current?.animateToRegion(
       { latitude: church.lat, longitude: church.lng, latitudeDelta: 0.04, longitudeDelta: 0.04 },
       400
@@ -57,8 +153,9 @@ export default function MapScreen() {
         style={styles.map}
         initialRegion={OC_REGION}
         showsUserLocation
+        onRegionChangeComplete={onRegionChangeComplete}
       >
-        {filtered.map((church) => (
+        {visibleChurches.map((church) => (
           <Marker
             key={church.id}
             coordinate={{ latitude: church.lat, longitude: church.lng }}
@@ -70,17 +167,7 @@ export default function MapScreen() {
         ))}
       </MapView>
 
-      {/* Read button — top left */}
-      <TouchableOpacity
-        style={styles.readBtn}
-        onPress={() => navigation.navigate('ConfessionsList')}
-        activeOpacity={0.8}
-      >
-        <Ionicons name="book-outline" size={20} color="#fef1cd" />
-        <Text style={styles.readBtnText}>Read</Text>
-      </TouchableOpacity>
-
-      {/* Hamburger / filter button */}
+      {/* Filter button — top right */}
       <TouchableOpacity
         style={styles.hamburgerBtn}
         onPress={() => setFilterOpen(true)}
@@ -96,18 +183,40 @@ export default function MapScreen() {
         )}
       </TouchableOpacity>
 
-      {/* Church teaser — tap to see full profile */}
+      {/* "Search this area" button */}
+      {searchPending && !fetching && (
+        <TouchableOpacity
+          style={styles.searchAreaBtn}
+          onPress={() => searchArea(regionRef.current)}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="search-outline" size={14} color="#04131a" />
+          <Text style={styles.searchAreaTxt}>Search this area</Text>
+        </TouchableOpacity>
+      )}
+
+      {/* Loading indicator */}
+      {fetching && (
+        <View style={styles.searchAreaBtn}>
+          <ActivityIndicator size="small" color="#04131a" />
+          <Text style={styles.searchAreaTxt}>Loading…</Text>
+        </View>
+      )}
+
+      {/* Church teaser card */}
       {selected ? (
         <View style={styles.teaser}>
           <View style={styles.teaserLeft}>
             <Text style={styles.teaserName} numberOfLines={1}>{selected.name}</Text>
             <Text style={styles.teaserSub} numberOfLines={1}>
-              {selected.denominationShort || selected.denomination} · {selected.neighborhood} · {SIZE_LABEL[selected.size]}
+              {selected.denominationShort || selected.denomination}
+              {selected.neighborhood ? ` · ${selected.neighborhood}` : ''}
+              {` · ${SIZE_LABEL[selected.size] || selected.size}`}
             </Text>
             <View style={styles.badgeRow}>
               {selected.lgbtqAffirming && <Dot color="#2a9d5c" label="ONA" />}
-              {selected.spanishService && <Dot color="#3f88c5" label="ES" />}
-              {selected.multiethnic && <Dot color="#7b61ff" label="Multi" />}
+              {selected.spanishService  && <Dot color="#3f88c5" label="ES" />}
+              {selected.multiethnic     && <Dot color="#7b61ff" label="Multi" />}
             </View>
           </View>
           <View style={styles.teaserRight}>
@@ -125,13 +234,13 @@ export default function MapScreen() {
         </View>
       ) : (
         <View style={styles.hintBar}>
-          {loading ? (
+          {fetching ? (
             <ActivityIndicator size="small" color="rgba(254,241,205,0.6)" />
           ) : (
             <Text style={styles.hintTxt}>
-              {activeFilterCount > 0
-                ? `${filtered.length} of ${total} churches (filtered) — tap a pin`
-                : `${total} churches in Orange County — tap a pin`}
+              {visibleChurches.length} church{visibleChurches.length !== 1 ? 'es' : ''} in view
+              {activeFilterCount > 0 ? ' · filtered' : ''}
+              {' — tap a pin'}
             </Text>
           )}
         </View>
@@ -145,8 +254,7 @@ export default function MapScreen() {
 const CHURCH_PIN = require('../../assets/churchPinBlack.png');
 
 function CrossPin({ selected }: { selected: boolean }) {
-  // Source image is 1024×1536 (2:3 ratio)
-  const width = selected ? 46 : 36;
+  const width  = selected ? 46 : 36;
   const height = width * 1.5;
   return (
     <Image
@@ -200,6 +308,25 @@ const styles = StyleSheet.create({
   },
   filterBadgeTxt: { color: '#04131a', fontSize: 10, fontWeight: '700' },
 
+  searchAreaBtn: {
+    position: 'absolute',
+    top: 56,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fef1cd',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  searchAreaTxt: { color: '#04131a', fontSize: 13, fontWeight: '700' },
+
   teaser: {
     position: 'absolute',
     bottom: 0,
@@ -249,30 +376,5 @@ const styles = StyleSheet.create({
   },
   hintTxt: { color: '#fef1cd', textAlign: 'center', fontSize: 13 },
 
-  pin: { backgroundColor: '#04131a', alignItems: 'center', justifyContent: 'center' },
-  crossV: { position: 'absolute', width: 3, height: '60%', backgroundColor: '#fef1cd', borderRadius: 2 },
-  crossH: { position: 'absolute', width: '55%', height: 3, backgroundColor: '#fef1cd', borderRadius: 2, top: '30%' },
-
-  readBtn: {
-    position: 'absolute',
-    top: 56,
-    left: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: '#04131a',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 6,
-  },
-  readBtnText: {
-    color: '#fef1cd',
-    fontSize: 13,
-    fontWeight: '600',
-  },
 });
+

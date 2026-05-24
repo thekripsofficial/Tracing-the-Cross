@@ -16,3 +16,6 @@ Thumbs.db
 
 # Claude Code
 .claude/
+
+# PostgreSQL data directory (local cluster — not source code)
+server/pgdata/

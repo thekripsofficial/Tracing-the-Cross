@@ -8,11 +8,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../navigation/types';
+import { useNavigation } from '@react-navigation/native';
 import { ALL_CONFESSIONS } from '../data/confessions/index';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'ConfessionsList'>;
+import { TabScreenNavigationProp } from '../navigation/types';
 
 // Group confessions by tradition for the list
 const TRADITION_ORDER = [
@@ -51,24 +49,17 @@ function groupByTradition() {
 
 const GROUPS = groupByTradition();
 
-export default function ConfessionsListScreen({ navigation }: Props) {
+export default function ConfessionsListScreen() {
+  const navigation = useNavigation<TabScreenNavigationProp>();
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Ionicons name="arrow-back" size={22} color="#fef1cd" />
-          <Text style={styles.backText}>Back</Text>
-        </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Creeds & Confessions</Text>
           <Text style={styles.headerSub}>{ALL_CONFESSIONS.length} documents</Text>
         </View>
-        <View style={{ width: 60 }} />
       </View>
 
       <ScrollView

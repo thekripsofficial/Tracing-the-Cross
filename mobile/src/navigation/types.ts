@@ -4,17 +4,19 @@ import type { CompositeNavigationProp } from '@react-navigation/native';
 
 export type RootStackParamList = {
   MainTabs: undefined;
-  ChurchProfile: { churchId: string };
-  ConfessionsList: undefined;
+  ChurchProfile:   { churchId: string };
+  Denomination:    { denominationId: string };
   ConfessionReader: { confessionId: string };
 };
 
 export type TabParamList = {
-  Map: undefined;
-  List: undefined;
+  Map:      undefined;
+  Discover: undefined;
+  Read:     undefined;
+  Ask:      undefined;
+  Profile:  undefined;
 };
 
-// Full nav type for screens inside a tab — lets them push to the root stack
 export type TabScreenNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<TabParamList>,
   NativeStackNavigationProp<RootStackParamList>

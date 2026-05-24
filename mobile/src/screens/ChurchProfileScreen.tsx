@@ -18,9 +18,118 @@ import { Church } from '../types/church';
 import ChurchService from '../services/ChurchService';
 import { RootStackParamList } from '../navigation/types';
 import DenominationModal from '../components/DenominationModal';
+import { fetchChurchProfile, ChurchProfile as WebProfile } from '../services/api';
+import UserPrefsService from '../services/UserPrefsService';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 type ProfileRoute = RouteProp<RootStackParamList, 'ChurchProfile'>;
+
+interface CommunionInfo {
+  term:        string;  // formal access term
+  access:      string;  // short label shown in collapsed state
+  explanation: string;  // 2–3 sentence explanation shown when expanded
+}
+
+function communionInfo(denomination: string): CommunionInfo | null {
+  const d = denomination.toLowerCase();
+
+  if (d.includes('catholic') && !d.includes('anglican')) return {
+    term: 'Closed Communion',
+    access: 'Catholics only',
+    explanation:
+      'Only baptized Catholics who have received First Communion and are in a state of grace may receive the Eucharist. ' +
+      'The Catholic Church understands the Eucharist as the highest expression of full unity with the Church — a unity non-Catholics do not yet share. ' +
+      'Visitors are welcome to attend Mass and receive a blessing, but not the Eucharist.',
+  };
+
+  if (d.includes('orthodox')) return {
+    term: 'Closed Communion',
+    access: 'Orthodox Christians only',
+    explanation:
+      'Only baptized and chrismated Orthodox Christians in good standing with their local parish may receive Holy Communion. ' +
+      'The Orthodox Church holds that communing together is a sign of complete unity in faith, life, and doctrine — a unity that does not yet exist between Orthodox and non-Orthodox Christians.',
+  };
+
+  if (d.includes('lutheran') && d.includes('lcms')) return {
+    term: 'Close Communion',
+    access: 'Members & altar fellowship',
+    explanation:
+      '"Close" (not "closed") communion welcomes members of LCMS congregations and those in established altar fellowship with the LCMS. ' +
+      'Guests are asked to speak with a pastor before communing. ' +
+      'This reflects the Lutheran conviction that sharing the Supper implies full doctrinal agreement — especially on the Real Presence of Christ\'s body and blood in the bread and wine.',
+  };
+
+  if (d.includes('quaker') || d.includes('friends')) return {
+    term: 'No Sacraments Practiced',
+    access: 'No outward sacraments',
+    explanation:
+      'Quakers do not observe outward sacraments, including the Lord\'s Supper. ' +
+      'George Fox taught that all of life is sacramental and that outward rituals can replace genuine, living faith. ' +
+      'Believers commune with Christ directly and continuously through the Holy Spirit — no bread and cup are needed.',
+  };
+
+  if (d.includes('episcopal') || d.includes('anglican')) return {
+    term: 'Open to Baptized Christians',
+    access: 'Baptized Christians',
+    explanation:
+      'The 1979 Book of Common Prayer states: "The table of this Church is open to all baptized Christians." ' +
+      'Baptism is the entry point into the Body of Christ, and any baptized believer — regardless of denomination — is welcome to receive. ' +
+      'Some Episcopal congregations have moved further toward an open table for all who seek Christ.',
+  };
+
+  if (d.includes('presbyterian') || d.includes('reformed') || d.includes('eco')) return {
+    term: 'Fenced Table',
+    access: 'Baptized, self-examined believers',
+    explanation:
+      'Reformed churches historically "fence the table" — the pastor publicly invites those who are baptized, trust in Christ, and have examined themselves (1 Cor. 11:28), while warning against unworthy reception. ' +
+      'This is not a physical barrier but a pastoral guard: the congregation is instructed who the table is for, and individuals are responsible before God for how they receive.',
+  };
+
+  if (d.includes('lutheran')) return {
+    term: 'Open to Baptized Christians',
+    access: 'Baptized Christians',
+    explanation:
+      'Lutheran churches in the ELCA tradition welcome all baptized Christians to the Lord\'s Table. ' +
+      'Christ\'s words of institution — "given and shed for you" — are understood as an invitation to all who trust in his promise, regardless of denomination.',
+  };
+
+  if (d.includes('methodist') || d.includes('ame') || d.includes('united church')) return {
+    term: 'Open Communion',
+    access: 'Open table — all are welcome',
+    explanation:
+      'The Wesleyan tradition practices open communion, welcoming all who come in faith — including those not yet baptized or confirmed. ' +
+      'John Wesley taught that the Lord\'s Supper is a "converting ordinance" — God can use it to draw people to Christ, not only to confirm those already converted. ' +
+      'All who seek Christ are invited to the table without preconditions.',
+  };
+
+  if (d.includes('restoration') || d.includes('churches of christ')) return {
+    term: 'Open to Believers',
+    access: 'All baptized believers',
+    explanation:
+      'Restoration Movement churches observe communion every Sunday as a central act of worship, open to all baptized believers. ' +
+      'The Lord\'s Supper is understood as a memorial and proclamation of Christ\'s death until he returns, and all who have obeyed the gospel in baptism are welcome to participate.',
+  };
+
+  if (
+    d.includes('baptist') ||
+    d.includes('assemblies') ||
+    d.includes('pentecostal') ||
+    d.includes('charismatic') ||
+    d.includes('calvary') ||
+    d.includes('non-denom') ||
+    d.includes('nondenominational') ||
+    d.includes('evangelical')
+  ) return {
+    term: 'Open Communion',
+    access: 'Open to all believers',
+    explanation:
+      'Communion is open to all who have trusted in Jesus Christ as Lord and Savior and have examined their hearts. ' +
+      'No specific form of baptism, church membership, or denominational affiliation is required. ' +
+      'This practice reflects the evangelical conviction that the Table belongs to Christ, and his invitation extends to all who belong to him.',
+  };
+
+  return null;
+}
 
 const SIZE_LABEL: Record<string, string> = {
   small: 'Small',
@@ -37,16 +146,48 @@ const LEANING_COLOR: Record<string, string> = {
 
 export default function ChurchProfileScreen() {
   const route = useRoute<ProfileRoute>();
-  const [church, setChurch] = useState<Church | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [church, setChurch]       = useState<Church | null>(null);
+  const [loading, setLoading]     = useState(true);
   const [denomModal, setDenomModal] = useState<string | null>(null);
+  const [webProfile, setWebProfile] = useState<WebProfile | null>(null);
+  const [saved, setSaved]             = useState(false);
+  const [isHome, setIsHome]           = useState(false);
+  const [communionExpanded, setCommunionExpanded] = useState(false);
 
   useEffect(() => {
-    ChurchService.getById(route.params.churchId).then((data) => {
+    const id = route.params.churchId;
+    ChurchService.getById(id).then((data) => {
       setChurch(data);
       setLoading(false);
+      if (data?.website && !data.website.includes('UNVERIFIED')) {
+        fetchChurchProfile(data.website).then(setWebProfile);
+      }
     });
+    UserPrefsService.isChurchSaved(id).then(setSaved);
+    UserPrefsService.isHomeChurch(id).then(setIsHome);
   }, [route.params.churchId]);
+
+  async function toggleSave() {
+    if (!church) return;
+    if (saved) {
+      await UserPrefsService.unsaveChurch(church.id);
+      setSaved(false);
+    } else {
+      await UserPrefsService.saveChurch(church.id);
+      setSaved(true);
+    }
+  }
+
+  async function toggleHome() {
+    if (!church) return;
+    if (isHome) {
+      await UserPrefsService.clearHomeChurch();
+      setIsHome(false);
+    } else {
+      await UserPrefsService.setHomeChurch(church.id);
+      setIsHome(true);
+    }
+  }
 
   if (loading) {
     return (
@@ -127,6 +268,50 @@ export default function ChurchProfileScreen() {
             {church.collegeMinistry && <Badge label="College Ministry" color="#555" />}
             {church.kidsMinistry && <Badge label="Kids Ministry" color="#555" />}
           </View>
+
+          {/* ── Action buttons ── */}
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={[styles.actionBtn, saved && styles.actionBtnActive]}
+              onPress={toggleSave}
+              activeOpacity={0.75}
+            >
+              <Ionicons
+                name={saved ? 'bookmark' : 'bookmark-outline'}
+                size={16}
+                color={saved ? '#04131a' : '#fef1cd'}
+              />
+              <Text style={[styles.actionBtnTxt, saved && styles.actionBtnTxtActive]}>
+                {saved ? 'Saved' : 'Save'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, isHome && styles.actionBtnHome]}
+              onPress={toggleHome}
+              activeOpacity={0.75}
+            >
+              <Ionicons
+                name={isHome ? 'home' : 'home-outline'}
+                size={16}
+                color={isHome ? '#04131a' : '#fef1cd'}
+              />
+              <Text style={[styles.actionBtnTxt, isHome && styles.actionBtnTxtActive]}>
+                {isHome ? 'Home Church' : 'Set as Home'}
+              </Text>
+            </TouchableOpacity>
+
+            {validWebsite && (
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => Linking.openURL(validWebsite)}
+                activeOpacity={0.75}
+              >
+                <Ionicons name="globe-outline" size={16} color="#fef1cd" />
+                <Text style={styles.actionBtnTxt}>Website</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
         {/* ── About ── */}
@@ -142,6 +327,7 @@ export default function ChurchProfileScreen() {
         )}
 
         {/* ── Leadership ── */}
+        {church.leadership.seniorPastor.name !== 'Unknown' && (
         <Section title="Leadership">
           <View style={styles.pastorRow}>
             {church.leadership.seniorPastor.photoUrl ? (
@@ -171,21 +357,99 @@ export default function ChurchProfileScreen() {
             <Text style={styles.bodyTxt}>{church.leadership.seniorPastor.background}</Text>
           ) : null}
         </Section>
+        )}
 
         {/* ── Services ── */}
         <Section title="Services">
           <Row label="Style" value={church.worship.style} />
           <Row label="Times" value={church.worship.serviceTime} />
-          {church.worship.communion ? (
-            <Row label="Communion" value={church.worship.communion} />
-          ) : null}
           {church.worship.extraServices?.map((s, i) => (
             <Row key={i} label={i === 0 ? 'Also' : ''} value={s} />
           ))}
           {church.worship.livestream && (
             <Row label="Livestream" value="Available" />
           )}
+          {church.worship.communion && !church.worship.communion.includes('UNVERIFIED') ? (() => {
+            const info = communionInfo(church.denomination);
+            return (
+              <View style={styles.communionBlock}>
+                {/* Frequency + access on one line */}
+                <View style={styles.communionTopRow}>
+                  <View style={styles.communionFreqPill}>
+                    <Text style={styles.communionFreqTxt}>{church.worship.communion}</Text>
+                  </View>
+                  {info && (
+                    <View style={styles.communionTermPill}>
+                      <Text style={styles.communionTermTxt}>{info.term}</Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Access label */}
+                {info && (
+                  <View style={styles.communionAccessRow}>
+                    <Ionicons name="people-outline" size={13} color="rgba(254,241,205,0.45)" />
+                    <Text style={styles.communionAccessTxt}>{info.access}</Text>
+                  </View>
+                )}
+
+                {/* Expandable explanation */}
+                {info && (
+                  <>
+                    {communionExpanded && (
+                      <Text style={styles.communionExplanation}>{info.explanation}</Text>
+                    )}
+                    <TouchableOpacity
+                      style={styles.communionToggle}
+                      onPress={() => setCommunionExpanded((v) => !v)}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.communionToggleTxt}>
+                        {communionExpanded ? 'See less' : 'What does this mean?'}
+                      </Text>
+                      <Ionicons
+                        name={communionExpanded ? 'chevron-up' : 'chevron-down'}
+                        size={12}
+                        color="#e1a604"
+                      />
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
+            );
+          })() : null}
         </Section>
+
+        {/* ── Live Info (AI-scraped from website) ── */}
+        {webProfile && webProfile.status === 'profiled' && (
+          <Section title="Live Info">
+            {webProfile.service_times.length > 0 && (
+              <View style={styles.liveGroup}>
+                <Text style={styles.liveGroupLabel}>SERVICE TIMES</Text>
+                {webProfile.service_times.map((st, i) => (
+                  <View key={i} style={styles.row}>
+                    <Text style={styles.rowLabel}>{st.day}</Text>
+                    <Text style={styles.rowValue}>
+                      {st.time}{st.notes ? `  ·  ${st.notes}` : ''}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {webProfile.leadership.length > 0 && (
+              <View style={styles.liveGroup}>
+                <Text style={styles.liveGroupLabel}>STAFF</Text>
+                {webProfile.leadership.map((l, i) => (
+                  <View key={i} style={styles.row}>
+                    <Text style={styles.rowLabel}>{l.role}</Text>
+                    <Text style={styles.rowValue}>{l.name}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            <Text style={styles.liveSource}>Sourced from church website</Text>
+          </Section>
+        )}
 
         {/* ── Ministries ── */}
         {church.ministries.length > 0 && (
@@ -372,11 +636,12 @@ const styles = StyleSheet.create({
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   notFoundTxt: { color: '#fef1cd', fontSize: 15 },
 
-  // Hero image
-  hero: { width: SCREEN_WIDTH, height: 220 },
+  // Hero image — negative margin cancels the scroll's paddingHorizontal: 20
+  hero: { width: SCREEN_WIDTH, height: 220, marginHorizontal: -20 },
   heroFallback: {
     width: SCREEN_WIDTH,
     height: 220,
+    marginHorizontal: -20,
     backgroundColor: '#0e2530',
     alignItems: 'center',
     justifyContent: 'center',
@@ -515,6 +780,76 @@ const styles = StyleSheet.create({
   linkIcon: { marginRight: 12 },
   linkBtnTxt: { flex: 1, color: '#fef1cd', fontSize: 14, fontWeight: '500' },
   noLinksTxt: { color: 'rgba(254,241,205,0.4)', fontSize: 13 },
+
+  // Communion
+  communionBlock: { gap: 8 },
+  communionTopRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  communionFreqPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(254,241,205,0.2)',
+    backgroundColor: 'rgba(254,241,205,0.07)',
+  },
+  communionFreqTxt: { color: 'rgba(254,241,205,0.8)', fontSize: 12, fontWeight: '600' },
+  communionTermPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(225,166,4,0.35)',
+    backgroundColor: 'rgba(225,166,4,0.1)',
+  },
+  communionTermTxt: { color: '#e1a604', fontSize: 12, fontWeight: '600' },
+  communionAccessRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  communionAccessTxt: { color: 'rgba(254,241,205,0.55)', fontSize: 13 },
+  communionExplanation: {
+    color: 'rgba(254,241,205,0.65)',
+    fontSize: 13,
+    lineHeight: 20,
+    borderLeftWidth: 2,
+    borderLeftColor: 'rgba(225,166,4,0.4)',
+    paddingLeft: 12,
+  },
+  communionToggle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  communionToggleTxt: { color: '#e1a604', fontSize: 12, fontWeight: '600' },
+
+  // Action buttons
+  actionRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  actionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(254,241,205,0.2)',
+    backgroundColor: 'rgba(254,241,205,0.06)',
+  },
+  actionBtnActive: { backgroundColor: '#fef1cd', borderColor: '#fef1cd' },
+  actionBtnHome:   { backgroundColor: '#e1a604', borderColor: '#e1a604' },
+  actionBtnTxt:    { color: '#fef1cd', fontSize: 12, fontWeight: '700' },
+  actionBtnTxtActive: { color: '#04131a' },
+
+  // Live Info
+  liveGroup: { gap: 6, marginBottom: 8 },
+  liveGroupLabel: {
+    color: 'rgba(254,241,205,0.35)',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  liveSource: {
+    color: 'rgba(254,241,205,0.3)',
+    fontSize: 11,
+    fontStyle: 'italic',
+    marginTop: 4,
+  },
 
   // Data provenance
   sources: { gap: 8, marginTop: 4 },

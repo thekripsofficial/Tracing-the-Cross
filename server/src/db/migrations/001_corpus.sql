@@ -1,5 +1,11 @@
--- Enable pgvector
-CREATE EXTENSION IF NOT EXISTS vector;
+-- Enable pgvector (optional — skip gracefully if not installed)
+DO $$
+BEGIN
+  CREATE EXTENSION IF NOT EXISTS vector;
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'pgvector not available — embedding columns will be skipped';
+END
+$$;
 
 -- ── Denomination taxonomy ─────────────────────────────────────────────────────
 
@@ -39,13 +45,8 @@ CREATE TABLE IF NOT EXISTS corpus_chunks (
   section_title   TEXT,        -- "Of God's Eternal Decree"
   text            TEXT NOT NULL,
   token_count     INT,
-  embedding       vector(1536),
   created_at      TIMESTAMPTZ DEFAULT NOW()
 );
-
-CREATE INDEX IF NOT EXISTS corpus_chunks_embedding_idx
-  ON corpus_chunks USING ivfflat (embedding vector_cosine_ops)
-  WITH (lists = 50);
 
 -- ── Denomination summary chunks ───────────────────────────────────────────────
 
@@ -54,10 +55,5 @@ CREATE TABLE IF NOT EXISTS denomination_chunks (
   denomination_id INT NOT NULL REFERENCES denominations(id) ON DELETE CASCADE,
   chunk_type      TEXT,   -- 'overview','history','polity','distinctives','schism'
   text            TEXT NOT NULL,
-  embedding       vector(1536),
   updated_at      TIMESTAMPTZ DEFAULT NOW()
 );
-
-CREATE INDEX IF NOT EXISTS denomination_chunks_embedding_idx
-  ON denomination_chunks USING ivfflat (embedding vector_cosine_ops)
-  WITH (lists = 10);

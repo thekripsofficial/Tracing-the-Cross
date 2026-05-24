@@ -9,7 +9,8 @@
     "start": "node dist/index.js",
     "migrate": "tsx src/db/migrate.ts",
     "seed:corpus": "tsx src/seed/seedCorpus.ts",
-    "seed:all": "npm run migrate && npm run seed:corpus"
+    "seed:denominations": "tsx src/seed/seedDenominations.ts",
+    "seed:all": "npm run migrate && npm run seed:corpus && npm run seed:denominations"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",

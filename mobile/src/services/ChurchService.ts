@@ -10,6 +10,7 @@
 
 import { Church, ChurchFact } from '../types/church';
 import CHURCHES from '../data/churches';
+import { fetchDbChurches, fetchDbChurch } from './api';
 
 export interface FilterParams {
   sizes: string[];
@@ -51,28 +52,33 @@ function applyTextSearch(churches: Church[], query: string): Church[] {
 
 const ChurchService = {
   /**
-   * Return all churches, optionally filtered.
-   * Phase 3: GET /churches?sizes=...&features=...
+   * Return all churches (static + database), optionally filtered.
    */
   async getAll(filters?: FilterParams): Promise<Church[]> {
-    const base = filters ? applyFilters(CHURCHES, filters) : CHURCHES;
-    return base;
+    const dbChurches = await fetchDbChurches();
+    const all = [...CHURCHES, ...(dbChurches as Church[])];
+    return filters ? applyFilters(all, filters) : all;
   },
 
   /**
    * Return a single church by id, or null if not found.
-   * Phase 3: GET /churches/:id
+   * IDs prefixed with "db_" are looked up from the server.
    */
   async getById(id: string): Promise<Church | null> {
+    if (id.startsWith('db_')) {
+      const dbId = Number(id.slice(3));
+      return fetchDbChurch(dbId) as Promise<Church | null>;
+    }
     return CHURCHES.find((c) => c.id === id) ?? null;
   },
 
   /**
-   * Full-text + filter search. Text search runs on top of the filtered set.
-   * Phase 3: GET /churches/search?q=...&sizes=...
+   * Full-text + filter search across static + database churches.
    */
   async search(query: string, filters?: FilterParams): Promise<Church[]> {
-    const base = filters ? applyFilters(CHURCHES, filters) : CHURCHES;
+    const dbChurches = await fetchDbChurches();
+    const all = [...CHURCHES, ...(dbChurches as Church[])];
+    const base = filters ? applyFilters(all, filters) : all;
     return applyTextSearch(base, query);
   },
 
